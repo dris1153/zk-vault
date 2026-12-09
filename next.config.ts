@@ -1,18 +1,7 @@
 import type { NextConfig } from "next";
 import withSerwistInit from "@serwist/next";
 
-// Lock outbound connections to self + your Supabase project (REST + realtime).
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const isDev = process.env.NODE_ENV !== "production";
-
-if (!supabaseUrl && !isDev) {
-  console.warn(
-    "[next.config] NEXT_PUBLIC_SUPABASE_URL is unset - CSP connect-src will block Supabase and the app will not work.",
-  );
-}
-
-const supabaseOrigin = supabaseUrl ? new URL(supabaseUrl).origin : "";
-const supabaseWss = supabaseOrigin.replace(/^https/, "wss");
 
 // NOTE: 'unsafe-inline' for script-src is an ACCEPTED residual (Next injects an
 // inline bootstrap). A nonce-based CSP via middleware was evaluated and
@@ -33,7 +22,8 @@ const csp = [
   `font-src 'self'`,
   // api.pwnedpasswords.com is for the OPT-IN breach check (Settings); it only
   // loads when enabled (default off), and only a 5-char hash prefix is sent.
-  `connect-src 'self' ${supabaseOrigin} ${supabaseWss} https://api.pwnedpasswords.com`.trim(),
+  // All vault API calls are same-origin ('self').
+  `connect-src 'self' https://api.pwnedpasswords.com`,
   `worker-src 'self' blob:`,
   `manifest-src 'self'`,
   `object-src 'none'`,
@@ -41,9 +31,7 @@ const csp = [
   `form-action 'self'`,
   `frame-ancestors 'none'`,
   `upgrade-insecure-requests`,
-]
-  .filter(Boolean)
-  .join("; ");
+].join("; ");
 
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
@@ -63,7 +51,15 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Enabled in Dockerfile (NEXT_OUTPUT_STANDALONE=true); kept off on Windows local dev to avoid pnpm symlink EPERM.
+  ...(process.env.NEXT_OUTPUT_STANDALONE === "true"
+    ? { output: "standalone" as const }
+    : {}),
+  outputFileTracingExcludes: {
+    "*": ["./node_modules/sharp/**/*", "./node_modules/@img/**/*"],
+  },
   reactStrictMode: true,
+  serverExternalPackages: ["pg"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

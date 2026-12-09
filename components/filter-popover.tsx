@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Funnel, Star, ShieldCheck, Hash } from "@phosphor-icons/react/dist/ssr";
 import type { VaultItem } from "@/lib/vault/items";
-import type { VaultItemType } from "@/lib/supabase/types";
+import type { VaultItemType } from "@/lib/types/vault";
 import {
   FACET_BY_TYPE,
   facetOptions,

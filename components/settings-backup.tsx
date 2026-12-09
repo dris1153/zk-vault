@@ -85,8 +85,9 @@ export function SettingsBackup({ dek }: { dek: CryptoKey }) {
 
       <div className="flex items-center justify-between gap-3">
         <p className="max-w-[65%] text-sm text-ink-2">
-          Tải file sao lưu mã hóa <span className="font-mono">.vault</span>. Hãy
-          cất nơi an toàn để khôi phục nếu quên master password.
+          Tải file sao lưu mã hóa <span className="font-mono">.vault</span> cho
+          kho <strong>Cá nhân</strong>. Hãy cất nơi an toàn để khôi phục nếu
+          quên master password.
         </p>
         <PillButton variant="ghost" onClick={doExport}>
           <DownloadSimple size={16} /> Xuất .vault
@@ -108,8 +109,8 @@ export function SettingsBackup({ dek }: { dek: CryptoKey }) {
       <div className="h-px bg-line" />
 
       <p className="text-sm text-ink-2">
-        Khôi phục từ file sao lưu vào vault hiện tại. Mở khóa file bằng master
-        password hoặc bằng recovery key nếu bạn quên mật khẩu cũ.
+        Khôi phục từ file sao lưu vào kho <strong>Cá nhân</strong>. Mở khóa file
+        bằng master password hoặc bằng recovery key nếu bạn quên mật khẩu cũ.
       </p>
       <input
         ref={fileRef}

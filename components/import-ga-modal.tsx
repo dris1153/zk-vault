@@ -14,6 +14,10 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { useItems } from "@/lib/vault/items-store";
 import { addItem } from "@/lib/vault/item-actions";
+import {
+  getScopeKey,
+  type WorkspaceScope,
+} from "@/lib/vault/workspaces-store";
 import { parseTotp, parseTotpMeta } from "@/lib/ui/totp";
 import { decodeQrFromImage } from "@/lib/ui/qr-decode";
 import {
@@ -39,11 +43,13 @@ export function ImportGaModal({
   onClose,
   dek,
   initialUri,
+  targetScope = "personal",
 }: {
   open: boolean;
   onClose: () => void;
   dek: CryptoKey;
   initialUri?: string | null;
+  targetScope?: WorkspaceScope;
 }) {
   const items = useItems((s) => s.items);
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -64,17 +70,22 @@ export function ImportGaModal({
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [resultNote, setResultNote] = useState<string | null>(null);
 
-  // Normalized base32 secrets already in the vault for duplicate detection.
+  // Normalized base32 secrets already in the target scope for duplicate detection.
   const existingSecrets = useMemo(() => {
     const set = new Set<string>();
     for (const item of items) {
+      const inTarget =
+        targetScope === "personal"
+          ? item.workspaceId === null
+          : item.workspaceId === targetScope;
+      if (!inTarget) continue;
       const s =
         typeof item.data.totp_secret === "string" ? item.data.totp_secret : "";
       const parsed = s ? parseTotp(s) : null;
       if (parsed) set.add(parsed.secret.base32);
     }
     return set;
-  }, [items]);
+  }, [items, targetScope]);
 
   // Clear all decoded secret material when modal closes; process initialUri on open.
   useEffect(() => {
@@ -230,18 +241,26 @@ export function ImportGaModal({
     setError(null);
     setProgress({ done: 0, total: picked.length });
 
+    const { key, workspaceId, keyVersion } = getScopeKey(targetScope, dek);
     let ok = 0;
     const failedKeys = new Set<string>();
     const failedLabels: string[] = [];
     for (let i = 0; i < picked.length; i++) {
       const cand = picked[i];
       try {
-        await addItem(dek, "authenticator", {
-          title: cand.otp.issuer,
-          account: cand.otp.account,
-          totp_secret: toOtpauthUri(cand.otp),
-          tags: [],
-        });
+        await addItem(
+          key,
+          "authenticator",
+          {
+            title: cand.otp.issuer,
+            account: cand.otp.account,
+            totp_secret: toOtpauthUri(cand.otp),
+            tags: [],
+          },
+          false,
+          workspaceId,
+          keyVersion,
+        );
         ok++;
       } catch {
         failedKeys.add(cand.key);

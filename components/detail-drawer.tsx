@@ -7,12 +7,14 @@ import { ItemDetail } from "./item-detail";
 
 export function DetailDrawer({
   item,
+  canEdit = true,
   clearSeconds,
   onClose,
   onEdit,
   onDelete,
 }: {
   item: VaultItem | null;
+  canEdit?: boolean;
   clearSeconds: number;
   onClose: () => void;
   onEdit: (item: VaultItem) => void;
@@ -23,6 +25,7 @@ export function DetailDrawer({
     <div className="fixed inset-0 z-40 bg-surface lg:hidden">
       <ItemDetail
         item={item}
+        canEdit={canEdit}
         clearSeconds={clearSeconds}
         onClose={onClose}
         onEdit={onEdit}

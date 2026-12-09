@@ -2,7 +2,7 @@
 // panel/sheet, so they never drift. `secret` fields render masked with a reveal
 // toggle; `seed_phrase` gets the numbered word grid in detail.
 
-import type { VaultItemType } from "@/lib/supabase/types";
+import type { VaultItemType } from "@/lib/types/vault";
 import { engineLabel } from "./db-engines";
 import { oauthProviderLabel } from "./oauth-providers";
 

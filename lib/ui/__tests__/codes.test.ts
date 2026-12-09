@@ -10,6 +10,7 @@ function makeItem(
   overrides: Partial<VaultItem> & Pick<VaultItem, "id" | "type" | "data">,
 ): VaultItem {
   return {
+    workspaceId: null,
     favorite: false,
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
@@ -120,6 +121,23 @@ describe("codes list helpers", () => {
     expect(filterCodeEntries(entries, "ops@acme").map((e) => e.id)).toEqual(["2"]);
     expect(filterCodeEntries(entries, "infra").map((e) => e.id)).toEqual(["2"]);
     expect(filterCodeEntries(entries, "github.com").map((e) => e.id)).toEqual(["1"]);
+  });
+
+  it("attaches workspaceId and resolved workspaceName to shared entries", () => {
+    const wsId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const shared = makeItem({
+      id: "6",
+      workspaceId: wsId,
+      type: "authenticator",
+      data: { title: "Team AWS", account: "ops", totp_secret: SECRET, tags: [] },
+    });
+    const names = new Map([[wsId, "Engineering"]]);
+    const entries = toCodeEntries([items[0], shared], names);
+    expect(entries[0]).toMatchObject({ workspaceId: null, workspaceName: null });
+    expect(entries[1]).toMatchObject({
+      workspaceId: wsId,
+      workspaceName: "Engineering",
+    });
   });
 });
 

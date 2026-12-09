@@ -1,6 +1,6 @@
 "use client";
 
-// Runtime vault email: the auth-secret salt + Supabase login identifier. Sourced
+// Runtime vault email: the auth-secret salt + account login identifier. Sourced
 // from user input + localStorage (key "vault-email") instead of a build-time env
 // var. The email is NOT a secret - storing it locally is fine.
 
@@ -14,7 +14,7 @@ export function getVaultEmail(): string | null {
 export function setVaultEmail(email: string): void {
   if (typeof window === "undefined") return;
   // Canonicalize to match the auth-secret salt (kdf normalizes trim+lowercase),
-  // so the Supabase login id and the salt are provably the same string.
+  // so the account login id and the salt are provably the same string.
   localStorage.setItem(KEY, email.trim().toLowerCase());
 }
 

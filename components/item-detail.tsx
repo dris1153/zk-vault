@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import {
   X,
   ArrowLeft,
+  ArrowsLeftRight,
   PencilSimple,
   Eye,
   EyeSlash,
@@ -16,6 +17,9 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import type { VaultItem } from "@/lib/vault/items";
 import { toggleFavorite } from "@/lib/vault/item-actions";
+import { refreshWorkspacesAndItems } from "@/lib/vault/workspace-loader";
+import { useWorkspaces } from "@/lib/vault/workspaces-store";
+import { useWorkspaceUi } from "@/lib/vault/workspace-ui-store";
 import { TYPE_LABEL } from "@/lib/ui/icons";
 import { FIELDS_BY_TYPE, type FieldDef } from "@/lib/ui/item-fields";
 import { findPlatform } from "@/lib/ui/platforms";
@@ -32,6 +36,7 @@ import { ItemAvatar } from "./item-avatar";
 
 export function ItemDetail({
   item,
+  canEdit = true,
   clearSeconds,
   onClose,
   onEdit,
@@ -39,6 +44,7 @@ export function ItemDetail({
   backArrow = false,
 }: {
   item: VaultItem;
+  canEdit?: boolean;
   clearSeconds: number;
   onClose: () => void;
   onEdit: (item: VaultItem) => void;
@@ -49,6 +55,13 @@ export function ItemDetail({
   const [confirming, setConfirming] = useState(false);
   const { copy, copiedField, remaining } = useClipboard(clearSeconds);
   const favicon = useSettings((s) => s.settings.fetchFavicons);
+  const workspaces = useWorkspaces((s) => s.workspaces);
+  const openMove = useWorkspaceUi((s) => s.openMove);
+
+  const canMoveToOther =
+    canEdit &&
+    (item.workspaceId !== null ||
+      workspaces.some((w) => w.role === "owner" || w.role === "editor"));
 
   useEffect(() => {
     setRevealed(new Set());
@@ -85,20 +98,37 @@ export function ItemDetail({
             ))}
           </div>
         </div>
-        <IconButton
-          onClick={() => void toggleFavorite(item)}
-          aria-label={item.favorite ? "Bỏ yêu thích" : "Yêu thích"}
-          title={item.favorite ? "Bỏ yêu thích" : "Yêu thích"}
-        >
-          <Star
-            size={18}
-            weight={item.favorite ? "fill" : "regular"}
-            className={item.favorite ? "text-accent" : ""}
-          />
-        </IconButton>
-        <IconButton onClick={() => onEdit(item)} aria-label="Sửa" title="Sửa">
-          <PencilSimple size={18} />
-        </IconButton>
+        {canEdit && (
+          <IconButton
+            onClick={() =>
+              void toggleFavorite(item).catch(() => {
+                void refreshWorkspacesAndItems().catch(() => {});
+              })
+            }
+            aria-label={item.favorite ? "Bỏ yêu thích" : "Yêu thích"}
+            title={item.favorite ? "Bỏ yêu thích" : "Yêu thích"}
+          >
+            <Star
+              size={18}
+              weight={item.favorite ? "fill" : "regular"}
+              className={item.favorite ? "text-accent" : ""}
+            />
+          </IconButton>
+        )}
+        {canMoveToOther && (
+          <IconButton
+            onClick={() => openMove(item)}
+            aria-label="Chuyển hoặc sao chép sang kho khác"
+            title="Chuyển hoặc sao chép sang kho khác"
+          >
+            <ArrowsLeftRight size={18} />
+          </IconButton>
+        )}
+        {canEdit && (
+          <IconButton onClick={() => onEdit(item)} aria-label="Sửa" title="Sửa">
+            <PencilSimple size={18} />
+          </IconButton>
+        )}
         {!backArrow && (
           <IconButton onClick={onClose} aria-label="Đóng" title="Đóng">
             <X size={18} />
@@ -146,7 +176,11 @@ export function ItemDetail({
         <span>
           Cập nhật {new Date(item.updatedAt).toLocaleDateString("vi-VN")}
         </span>
-        {confirming ? (
+        {!canEdit ? (
+          <span className="rounded-full bg-inset px-2.5 py-0.5 text-xs text-muted">
+            Chỉ xem
+          </span>
+        ) : confirming ? (
           <span className="flex items-center gap-2">
             <button
               type="button"

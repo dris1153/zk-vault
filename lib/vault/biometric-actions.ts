@@ -9,11 +9,14 @@ import {
   bytesToBase64,
   base64ToBytes,
 } from "@/lib/crypto";
-import { signInVault } from "@/lib/supabase/auth";
-import { getVaultConfig } from "@/lib/supabase/vault-config";
+import { signInVault, signOutVault } from "@/lib/api/auth";
+import { getVaultConfig, rowToConfig } from "@/lib/api/vault-config";
 import { getVaultEmail, setVaultEmail } from "./identity";
 import { useSession } from "./session";
-import { loadItems } from "./items-store";
+import { clearItems, loadItems } from "./items-store";
+import { loadWorkspaces, resolveSharingKeyPair } from "./workspace-loader";
+import { clearWorkspaces } from "./workspaces-store";
+import { useWorkspaceUi } from "./workspace-ui-store";
 import {
   enrollCredential,
   getPrfOutput,
@@ -42,41 +45,49 @@ export async function enableBiometric(masterPassword: string): Promise<void> {
   const dek = useSession.getState().dek;
   if (!dek) throw new Error("Vault is locked");
 
-  // Verify the master password BEFORE wrapping it - otherwise a typo silently
-  // enrolls a bundle whose authSecret is wrong and can never sign in.
+  // Verify the master password BEFORE wrapping it so a typo never enrolls a broken bundle.
   const cfg = await getVaultConfig();
   if (!cfg) throw new Error("No vault config found");
-  await unlockWithMaster(masterPassword, cfg); // throws on a wrong master
+  await unlockWithMaster(masterPassword, cfg);
 
-  const email = getVaultEmail();
+  const email = useSession.getState().email ?? getVaultEmail();
   if (!email) throw new Error("No vault email in this session");
   const authSecret = await deriveAuthSecret(masterPassword, email);
-  const dekBytes = new Uint8Array(await crypto.subtle.exportKey("raw", dek));
-  const dekRaw = bytesToBase64(dekBytes);
 
-  const { credentialId, prfSalt, prfOutput } = await enrollCredential();
-  const key = await prfKey(prfOutput);
-  const wrapped = await encryptJSON(
-    { dek: dekRaw, authSecret, email } as Bundle,
-    key,
-  );
-  dekBytes.fill(0); // best-effort scrub
-  new Uint8Array(prfOutput).fill(0);
+  let dekBytes: Uint8Array | null = null;
+  let prfOutput: ArrayBuffer | null = null;
+  try {
+    dekBytes = new Uint8Array(await crypto.subtle.exportKey("raw", dek));
+    const dekRaw = bytesToBase64(dekBytes);
 
-  const rec: BiometricRecord = {
-    id: "default",
-    credentialId: bytesToBase64(new Uint8Array(credentialId)),
-    prfSalt: bytesToBase64(prfSalt),
-    wrapped,
-    rpId: location.hostname,
-    createdAt: new Date().toISOString(),
-  };
-  await saveBiometric(rec);
+    const enrolled = await enrollCredential();
+    prfOutput = enrolled.prfOutput;
+    const key = await prfKey(prfOutput);
+    const wrapped = await encryptJSON(
+      { dek: dekRaw, authSecret, email } as Bundle,
+      key,
+    );
+
+    const rec: BiometricRecord = {
+      id: "default",
+      credentialId: bytesToBase64(new Uint8Array(enrolled.credentialId)),
+      prfSalt: bytesToBase64(enrolled.prfSalt),
+      wrapped,
+      rpId: location.hostname,
+      createdAt: new Date().toISOString(),
+    };
+    await saveBiometric(rec);
+  } finally {
+    dekBytes?.fill(0);
+    if (prfOutput) new Uint8Array(prfOutput).fill(0);
+  }
 }
 
 /** Unlock using the device authenticator. Throws -> caller falls back to master. */
 export async function unlockWithBiometric(): Promise<void> {
-  useSession.getState().setUnlocking();
+  const ep = useSession.getState().beginUnlock();
+  let prfOutput: ArrayBuffer | null = null;
+  let dekBytes: Uint8Array<ArrayBuffer> | null = null;
   try {
     const rec = await getBiometric();
     if (!rec) throw new Error("No biometric credential on this device");
@@ -86,12 +97,14 @@ export async function unlockWithBiometric(): Promise<void> {
       );
     }
 
-    const prfOutput = await getPrfOutput(
+    prfOutput = await getPrfOutput(
       base64ToBytes(rec.credentialId),
       base64ToBytes(rec.prfSalt),
     );
     const key = await prfKey(prfOutput);
-    new Uint8Array(prfOutput).fill(0); // best-effort scrub
+    new Uint8Array(prfOutput).fill(0);
+    prfOutput = null;
+
     const { dek: dekRaw, authSecret, email } = await decryptJSON<Bundle>(
       rec.wrapped,
       key,
@@ -101,9 +114,9 @@ export async function unlockWithBiometric(): Promise<void> {
         "Biometric needs to be re-enabled (no email stored). Use your master password.",
       );
     }
-    setVaultEmail(email); // restore identity before sign-in (no localStorage dependency)
+    setVaultEmail(email);
 
-    const dekBytes = base64ToBytes(dekRaw);
+    dekBytes = base64ToBytes(dekRaw);
     const dek = await crypto.subtle.importKey(
       "raw",
       dekBytes,
@@ -111,13 +124,41 @@ export async function unlockWithBiometric(): Promise<void> {
       true,
       ["encrypt", "decrypt"],
     );
-    dekBytes.fill(0); // best-effort scrub
-    await signInVault(authSecret);
-    useSession.getState().setUnlocked(dek);
-    await loadItems(dek);
+    dekBytes.fill(0);
+    dekBytes = null;
+
+    const { userId, config: row, publicKey: serverPub } =
+      await signInVault(authSecret);
+    let privateKey: CryptoKey | null = null;
+    let publicKey: string | null = serverPub;
+    if (row) {
+      const resolved = await resolveSharingKeyPair(dek, rowToConfig(row), serverPub);
+      privateKey = resolved.privateKey;
+      publicKey = resolved.publicKey;
+    }
+
+    if (
+      !useSession
+        .getState()
+        .setUnlocked(dek, { privateKey, publicKey, userId, email }, ep)
+    ) {
+      return;
+    }
+    const wsKeys = await loadWorkspaces(dek, privateKey, ep);
+    if (useSession.getState().epoch !== ep) return;
+    await loadItems(dek, wsKeys, ep);
   } catch (err) {
-    useSession.getState().reset();
+    if (useSession.getState().epoch === ep) {
+      useWorkspaceUi.getState().closeAll();
+      clearWorkspaces();
+      clearItems();
+      useSession.getState().reset();
+      void signOutVault().catch(() => {});
+    }
     throw err;
+  } finally {
+    dekBytes?.fill(0);
+    if (prfOutput) new Uint8Array(prfOutput).fill(0);
   }
 }
 

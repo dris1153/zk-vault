@@ -2,7 +2,7 @@
 // `encrypted_data`. `type` and `favorite` live as plaintext columns separately.
 
 import { z } from "zod";
-import type { VaultItemType } from "@/lib/supabase/types";
+import type { VaultItemType } from "@/lib/types/vault";
 
 const tags = z.array(z.string()).default([]);
 const title = z.string().min(1, "Vui lòng nhập tiêu đề");

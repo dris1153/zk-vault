@@ -4,14 +4,19 @@
 // inside analyzePasswordHealth; the breach check runs only when `breach` is true.
 
 import { useEffect, useRef, useState } from "react";
+import type { VaultItem } from "./items";
 import { useItems } from "./items-store";
 import { analyzePasswordHealth, type HealthReport } from "./password-health";
 
-export function usePasswordHealth(opts: { breach: boolean; weak: boolean }): {
+export function usePasswordHealth(
+  opts: { breach: boolean; weak: boolean },
+  scopedItems?: VaultItem[],
+): {
   report: HealthReport | null;
   loading: boolean;
 } {
-  const items = useItems((s) => s.items);
+  const storeItems = useItems((s) => s.items);
+  const items = scopedItems ?? storeItems;
   const [report, setReport] = useState<HealthReport | null>(null);
   const [loading, setLoading] = useState(false);
   const runId = useRef(0);

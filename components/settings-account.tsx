@@ -1,14 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { publicKeyFingerprint } from "@/lib/crypto";
 import { changeMasterPassword } from "@/lib/vault/change-master";
 import { rotateRecoveryKey } from "@/lib/vault/rotate-recovery";
+import { useSession } from "@/lib/vault/session";
 import { PillButton, TextInput, Field } from "./ui-kit";
 import { RecoveryWordsDialog } from "./recovery-words-dialog";
 
 const MIN_LEN = 8;
 
 export function SettingsAccount() {
+  const publicKey = useSession((s) => s.publicKey);
+  const [fingerprint, setFingerprint] = useState<string | null>(null);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -20,6 +24,24 @@ export function SettingsAccount() {
   const [rotBusy, setRotBusy] = useState(false);
   const [rotError, setRotError] = useState<string | null>(null);
   const [newWords, setNewWords] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    if (!publicKey) {
+      setFingerprint(null);
+      return;
+    }
+    void publicKeyFingerprint(publicKey)
+      .then((fp) => {
+        if (alive) setFingerprint(fp);
+      })
+      .catch(() => {
+        if (alive) setFingerprint(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [publicKey]);
 
   async function rotate() {
     setRotError(null);
@@ -138,6 +160,22 @@ export function SettingsAccount() {
         >
           Tạo lại recovery key
         </PillButton>
+      )}
+
+      {fingerprint && (
+        <>
+          <div className="h-px bg-line" />
+          <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
+            Khóa chia sẻ workspace (ECDH P-256)
+          </div>
+          <p className="text-sm text-ink-2">
+            Gửi mã vân tay này để Owner đối chiếu trước khi mời bạn vào workspace
+            chung:
+          </p>
+          <div className="rounded-lg border border-line bg-inset px-3 py-2 font-mono text-sm font-semibold tracking-wider text-ink">
+            {fingerprint}
+          </div>
+        </>
       )}
 
       {newWords && (

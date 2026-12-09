@@ -2,7 +2,7 @@
 //
 // Two independent derivations from the master password:
 //   - authSecret : Argon2id(master, salt = SHA-256(email)) with FIXED AUTH_KDF
-//     cost. Becomes the Supabase Auth password. Email-derived salt + fixed cost
+//     cost. Sent to the auth API as the login secret. Email-derived salt + fixed cost
 //     mean it is computable from (master + email) ALONE - no DB read needed,
 //     which breaks the "read config before you can auth" circular dependency.
 //   - KEK : Argon2id(master | recoveryPhrase, salt = saltMaster | saltRecovery)
@@ -79,7 +79,7 @@ export async function deriveKEK(
 }
 
 /**
- * Derive the base64 Supabase Auth password from (master password + email).
+ * Derive the base64 login auth secret from (master password + email).
  * Uses the email-derived salt and the fixed AUTH_KDF cost (or `tuning` in tests),
  * so it never depends on stored vault config.
  */

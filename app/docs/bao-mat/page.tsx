@@ -26,10 +26,11 @@ export default function SecurityPage() {
         Một khóa dữ liệu ngẫu nhiên 256-bit (<InlineCode>DEK</InlineCode>) mã hóa
         mọi mục bằng AES-256-GCM. DEK được bọc lại bởi hai khóa khác nhau: một dẫn
         từ master password (qua Argon2id), một dẫn từ recovery key 24 từ. Đổi master
-        chỉ cần bọc lại DEK, không phải mã hóa lại toàn bộ dữ liệu.
+        chỉ cần bọc lại DEK trong một SQL transaction duy nhất, không phải mã hóa
+        lại toàn bộ dữ liệu.
       </P>
 
-      <DiagramFrame caption="authSecret (mật khẩu đăng nhập Supabase) dẫn từ master + email, tách biệt hoàn toàn với KEK.">
+      <DiagramFrame caption="authSecret (khóa đăng nhập API) dẫn từ master + email, tách biệt hoàn toàn với KEK.">
         <Flow>
           <Branch>
             <FlowNode tone="plain">Master password</FlowNode>
@@ -44,7 +45,7 @@ export default function SecurityPage() {
           <FlowNode tone="key">DEK - khóa dữ liệu 256-bit (chỉ ở RAM)</FlowNode>
           <Arrow label="AES-256-GCM, mỗi mục 1 IV ngẫu nhiên" />
           <FlowNode tone="cipher">
-            Ciphertext &#123; iv, ct &#125; &rarr; lưu lên Supabase
+            Ciphertext &#123; iv, ct &#125; &rarr; /api/vault &rarr; PostgreSQL
           </FlowNode>
         </Flow>
         <Legend />
@@ -67,19 +68,21 @@ export default function SecurityPage() {
 
       <H3>Định danh: email làm salt</H3>
       <P>
-        Mật khẩu đăng nhập Supabase được dẫn từ master + email:{" "}
+        Khóa đăng nhập gửi lên API được dẫn từ master + email:{" "}
         <InlineCode>authSecret = Argon2id(master, salt = SHA-256(email))</InlineCode>
-        . Nhờ vậy tính được ngay mà không cần đọc cơ sở dữ liệu trước. Email{" "}
-        <strong>không phải biến môi trường</strong>: bạn nhập ở lần đăng nhập đầu,
-        app nhớ trong localStorage và điền sẵn lần sau.
+        . Server chỉ lưu bản băm <InlineCode>bcrypt</InlineCode> của{" "}
+        <InlineCode>authSecret</InlineCode> và cấp phiên bằng cookie{" "}
+        <InlineCode>HttpOnly</InlineCode> (DB chỉ lưu mã băm SHA-256 của token).
+        Email <strong>không phải biến môi trường</strong>: bạn nhập ở lần đăng nhập
+        đầu, app nhớ trong localStorage và điền sẵn lần sau.
       </P>
 
       <DiagramFrame caption="DEK chỉ tồn tại trong RAM của trình duyệt khi vault đang mở.">
         <Flow>
           <FlowNode tone="plain">Master password + email</FlowNode>
           <Arrow label="Argon2id (salt = SHA-256(email))" />
-          <FlowNode tone="key">authSecret &rarr; đăng nhập Supabase</FlowNode>
-          <Arrow label="tải vault_config (ciphertext)" />
+          <FlowNode tone="key">authSecret &rarr; POST /api/auth/login (HttpOnly cookie)</FlowNode>
+          <Arrow label="trả về vault_config (ciphertext)" />
           <FlowNode tone="key">KEK_master &rarr; unwrap DEK</FlowNode>
           <Arrow label="tải + giải mã trong RAM" />
           <FlowNode tone="plain">Danh sách mục đã giải mã</FlowNode>
@@ -96,20 +99,56 @@ export default function SecurityPage() {
       <H3>Ranh giới với máy chủ</H3>
       <Bullets>
         <li>
-          <strong>Chỉ ciphertext:</strong> Supabase nhận về dữ liệu đã mã hóa; hai
-          cột công khai duy nhất là <InlineCode>type</InlineCode> (bao gồm{" "}
-          <InlineCode>authenticator</InlineCode> để đếm/lọc loại mục) và{" "}
-          <InlineCode>favorite</InlineCode> (để ghim/lọc yêu thích). Mọi bí mật,
-          issuer, tài khoản và seed TOTP đều nằm trong phần mã hóa.
+          <strong>Chỉ ciphertext:</strong> API Next.js và PostgreSQL chỉ nhận dữ
+          liệu đã mã hóa; hai cột công khai duy nhất trên mỗi mục là{" "}
+          <InlineCode>type</InlineCode> (bao gồm <InlineCode>authenticator</InlineCode>{" "}
+          để đếm/lọc loại mục) và <InlineCode>favorite</InlineCode> (để ghim/lọc
+          yêu thích). Mọi bí mật, issuer, tài khoản và seed TOTP đều nằm trong phần
+          mã hóa.
         </li>
         <li>
-          <strong>RLS nghiêm ngặt:</strong> mọi dòng gắn{" "}
-          <InlineCode>auth.uid() = user_id</InlineCode>; lộ anon key cũng chỉ đọc
-          được ciphertext.
+          <strong>Cô lập phiên nghiêm ngặt:</strong> mọi truy vấn đều lọc cứng theo{" "}
+          <InlineCode>user_id</InlineCode> từ phiên <InlineCode>HttpOnly</InlineCode>{" "}
+          cookie (kèm kiểm tra same-origin và <InlineCode>Cache-Control: no-store</InlineCode>
+          ). Khóa vault sẽ xóa sạch RAM và thu hồi phiên trên máy chủ.
         </li>
         <li>
-          <strong>Không plaintext qua server:</strong> app chỉ gọi Supabase từ
-          trình duyệt; CI guard chặn import lớp crypto/vault vào ngữ cảnh server.
+          <strong>Không plaintext qua server:</strong> mọi lớp mã hóa/giải mã chỉ
+          chạy trên trình duyệt; <InlineCode>pnpm guard</InlineCode> chặn tuyệt đối
+          import lớp crypto/vault vào <InlineCode>app/api</InlineCode>,{" "}
+          <InlineCode>lib/server</InlineCode>, <InlineCode>instrumentation.ts</InlineCode>{" "}
+          hoặc Server Component.
+        </li>
+      </Bullets>
+
+      <H3>Workspace chung &amp; trao đổi khóa ECDH</H3>
+      <Bullets>
+        <li>
+          <strong>Khóa riêng theo từng workspace (WK):</strong> mỗi workspace chung
+          có một khóa AES-256-GCM ngẫu nhiên độc lập (<InlineCode>WK</InlineCode>)
+          mã hóa cả tên workspace (<InlineCode>encrypted_meta</InlineCode>) lẫn toàn
+          bộ mục bên trong. DEK cá nhân không bao giờ bị chia sẻ.
+        </li>
+        <li>
+          <strong>Cặp khóa chia sẻ ECDH P-256:</strong> mỗi tài khoản có một cặp
+          khóa P-256 (khóa công khai lưu dạng SPKI để người khác mời, khóa bí mật
+          được mã hóa bằng DEK và chỉ nạp vào RAM với <InlineCode>extractable: false</InlineCode>).
+        </li>
+        <li>
+          <strong>Mời zero-knowledge:</strong> khi mời thành viên, trình duyệt tạo
+          cặp khóa tạm (ephemeral ECDH), dẫn khóa bọc qua{" "}
+          <InlineCode>HKDF-SHA256</InlineCode> gắn cứng với{" "}
+          <InlineCode>workspaceId</InlineCode>, rồi bọc <InlineCode>WK</InlineCode>{" "}
+          bằng AES-256-GCM. Khi chấp nhận, người nhận giải bọc và bọc lại{" "}
+          <InlineCode>WK</InlineCode> bằng DEK cá nhân của chính họ.
+        </li>
+        <li>
+          <strong>Xoay vòng khóa nguyên tử khi xóa thành viên:</strong> xóa một
+          thành viên tự động tạo khóa <InlineCode>WK_new</InlineCode>, mã hóa lại
+          toàn bộ mục và tên workspace, bọc lại <InlineCode>WK_new</InlineCode>{" "}
+          cho các thành viên còn lại và ghi trong một SQL transaction duy nhất
+          (<InlineCode>key_version + 1</InlineCode>). Thành viên đã bị xóa không
+          thể giải mã bất kỳ cập nhật nào về sau.
         </li>
       </Bullets>
 
@@ -122,14 +161,15 @@ export default function SecurityPage() {
       </Callout>
       <Bullets>
         <li>
-          <strong>Trong tầm (đã giảm thiểu):</strong> lộ DB Supabase, nghe lén
-          đường truyền, người trong Supabase, lộ anon key - tất cả chỉ thấy
-          ciphertext.
+          <strong>Trong tầm (đã giảm thiểu):</strong> lộ DB PostgreSQL, nghe lén
+          đường truyền, lộ bản sao lưu DB - tất cả chỉ thấy bản băm bcrypt và
+          ciphertext AES-256-GCM.
         </li>
         <li>
           <strong>Ngoài tầm:</strong> thiết bị dính keylogger/malware; chuỗi cung
-          ứng web (mã độc phục vụ từ host - giảm thiểu bằng pin deps, tự host, PWA
-          ghim code); mất cả master và recovery key.
+          ứng web (mã độc phục vụ từ host - giảm thiểu bằng CSP khóa cứng{" "}
+          <InlineCode>connect-src</InlineCode>, pin deps, tự host, PWA ghim code);
+          mất cả master và recovery key.
         </li>
       </Bullets>
     </DocSection>

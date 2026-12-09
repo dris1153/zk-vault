@@ -5,16 +5,12 @@
 // password or the recovery key. No DEK / plaintext / auth secret is serialized.
 //
 // Import decrypts the bundle locally (master OR recovery key), then RE-encrypts
-// each item under the CURRENTLY open vault's DEK and writes it. This is how you
-// recover after a lost master: create a new vault, then import your old .vault
-// with the 24-word recovery key.
-//
-// Import is atomic on decrypt (all items are decrypted in memory before any
-// write, so a wrong key / corrupt item fails before touching the DB) and
-// idempotent on write (rows upsert by their original id, so re-running a
-// partially-completed import never duplicates).
+// each item under the CURRENTLY open vault's DEK and writes it atomically.
+// Same-user duplicates are skipped idempotently; cross-user PK collisions are
+// remapped to fresh UUIDs by the server so disaster recovery on a shared DB works.
 
-import { supabase } from "@/lib/supabase/client";
+import { fetchItemRows, importItemRows } from "@/lib/api/items";
+import { getVaultConfig } from "@/lib/api/vault-config";
 import {
   unlockWithMaster,
   unlockWithRecovery,
@@ -22,10 +18,11 @@ import {
   decryptJSON,
   type VaultConfigCrypto,
 } from "@/lib/crypto";
-import { getVaultConfig } from "@/lib/supabase/vault-config";
-import type { VaultItemRow, VaultItemType } from "@/lib/supabase/types";
+import type { VaultItemType } from "@/lib/types/vault";
 import { loadItems } from "./items-store";
+import { schemaByType } from "./schemas";
 import { useSettings } from "./settings-store";
+import { getScopeKey, type WorkspaceScope } from "./workspaces-store";
 
 const FORMAT = "zk-vault";
 
@@ -45,18 +42,13 @@ interface VaultExport {
   items: ExportItem[];
 }
 
-/** Build the encrypted bundle and trigger a browser download. */
+/** Build the encrypted Personal-vault bundle and trigger a browser download. */
 export async function exportVault(): Promise<void> {
   const config = await getVaultConfig();
   if (!config) throw new Error("No vault to export");
 
-  const { data, error } = await supabase()
-    .from("vault_items")
-    .select("id,type,favorite,encrypted_data,iv")
-    .order("created_at", { ascending: true });
-  if (error) throw error;
-
-  const items: ExportItem[] = ((data ?? []) as VaultItemRow[]).map((r) => ({
+  const data = await fetchItemRows("created_asc", "personal");
+  const items: ExportItem[] = data.map((r) => ({
     id: r.id,
     type: r.type,
     favorite: r.favorite,
@@ -113,14 +105,17 @@ export interface ImportResult {
 }
 
 /**
- * Restore items from a .vault file into the currently-open vault. Decrypts with
- * the file's own master/recovery key, then re-encrypts under the live DEK.
+ * Restore items from a .vault file into Personal or an editable workspace.
+ * Decrypts with the file's own master/recovery key, then re-encrypts under the
+ * target scope key (DEK for Personal, WK for a shared workspace).
  */
 export async function importVault(
   file: File,
   secret: ImportSecret,
   currentDek: CryptoKey,
+  targetScope: WorkspaceScope = "personal",
 ): Promise<ImportResult> {
+  const target = getScopeKey(targetScope, currentDek);
   const bundle = parseBundle(await file.text());
 
   // Unlock the file's DEK. A wrong key fails here, cleanly, before any write.
@@ -145,17 +140,25 @@ export async function importVault(
     data: Record<string, unknown>;
   }[] = [];
   for (const it of bundle.items) {
+    if (!(it.type in schemaByType)) {
+      throw new Error(`Unsupported item type in backup: ${String(it.type)}`);
+    }
     const data = await decryptJSON<Record<string, unknown>>(
       { iv: it.iv, ct: it.ct },
       fileDek,
     );
-    decrypted.push({ id: it.id, type: it.type, favorite: it.favorite, data });
+    decrypted.push({
+      id: it.id,
+      type: it.type,
+      favorite: Boolean(it.favorite),
+      data,
+    });
   }
 
-  // Phase 2: re-encrypt under the live DEK and upsert by id (idempotent).
+  // Phase 2: re-encrypt under target scope key and write in one server transaction.
   const rows = await Promise.all(
     decrypted.map(async (d) => {
-      const blob = await encryptJSON(d.data, currentDek);
+      const blob = await encryptJSON(d.data, target.key);
       return {
         id: d.id,
         type: d.type,
@@ -167,12 +170,10 @@ export async function importVault(
   );
 
   if (rows.length > 0) {
-    const { error } = await supabase()
-      .from("vault_items")
-      .upsert(rows, { onConflict: "id", ignoreDuplicates: true });
-    if (error) throw error;
-    await loadItems(currentDek); // refresh the in-RAM store
+    const res = await importItemRows(rows, target.workspaceId, target.keyVersion);
+    await loadItems(currentDek);
+    return res;
   }
 
-  return { imported: rows.length, total: bundle.items.length };
+  return { imported: 0, total: 0 };
 }

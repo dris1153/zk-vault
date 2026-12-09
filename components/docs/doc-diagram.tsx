@@ -92,7 +92,7 @@ export function Legend() {
   const items: { tone: Tone; label: string }[] = [
     { tone: "key", label: "Khóa / bí mật" },
     { tone: "plain", label: "Plaintext (chỉ ở trình duyệt)" },
-    { tone: "cipher", label: "Ciphertext (lưu Supabase)" },
+    { tone: "cipher", label: "Ciphertext (lưu PostgreSQL)" },
   ];
   return (
     <div className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-ink-2">

@@ -9,6 +9,8 @@ export type {
   CreatedVault,
   ChangeMasterResult,
   RotateRecoveryResult,
+  EcdhWrappedKey,
+  SharingKeyPair,
 } from "./types";
 
 export { encryptJSON, decryptJSON, encryptBytes, decryptBytes } from "./aes";
@@ -32,3 +34,13 @@ export {
   base64ToBytes,
   randomBytes,
 } from "./encoding";
+export {
+  generateSharingKeyPair,
+  unlockSharingPrivateKey,
+  publicKeyFingerprint,
+  generateWorkspaceKey,
+  wrapWorkspaceKeyWithDek,
+  unwrapWorkspaceKeyWithDek,
+  wrapKeyForRecipient,
+  unwrapKeyFromSender,
+} from "./sharing";

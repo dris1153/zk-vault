@@ -23,10 +23,12 @@ export function randomBytes(n: number): Uint8Array<ArrayBuffer> {
   return b;
 }
 
-// Normalize any Uint8Array to an ArrayBuffer-backed copy. Web Crypto's
-// BufferSource requires Uint8Array<ArrayBuffer> under TS 5.7+; values coming
-// from TextEncoder / hash-wasm may be typed as ArrayBufferLike.
+// Normalize any Uint8Array to an ArrayBuffer-backed view (zero-copy when already
+// ArrayBuffer-backed so caller .fill(0) scrubs the exact bytes passed to Web Crypto).
 export function ab(b: Uint8Array): Uint8Array<ArrayBuffer> {
+  if (b.buffer instanceof ArrayBuffer) {
+    return new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
+  }
   return new Uint8Array(b);
 }
 

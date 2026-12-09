@@ -3,10 +3,13 @@
 import { useEffect, useState } from "react";
 import { Star, X } from "@phosphor-icons/react/dist/ssr";
 import type { VaultItem } from "@/lib/vault/items";
-import type { VaultItemType } from "@/lib/supabase/types";
+import type { VaultItemType } from "@/lib/types/vault";
+import { ApiHttpError } from "@/lib/api/http";
 import { addItem, editItem } from "@/lib/vault/item-actions";
+import { refreshWorkspacesAndItems } from "@/lib/vault/workspace-loader";
+import { getScopeKey, useWorkspaces } from "@/lib/vault/workspaces-store";
 import { TYPE_ICON, TYPE_LABEL, TYPE_ORDER } from "@/lib/ui/icons";
-import { Modal, PillButton, IconButton } from "./ui-kit";
+import { Modal, PillButton, IconButton, Tag } from "./ui-kit";
 import { ItemForm, type FormData } from "./item-form";
 
 export function AddEditModal({
@@ -24,11 +27,20 @@ export function AddEditModal({
   presetType?: VaultItemType;
   presetData?: FormData;
 }) {
+  const activeScope = useWorkspaces((s) => s.activeScope);
+  const workspaces = useWorkspaces((s) => s.workspaces);
   const [type, setType] = useState<VaultItemType>(presetType);
   const [data, setData] = useState<FormData>({ tags: [] });
   const [favorite, setFavorite] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // Always encrypt an edited item with its OWN workspace key, never activeScope.
+  const targetScope = editing ? (editing.workspaceId ?? "personal") : activeScope;
+  const targetLabel =
+    targetScope === "personal"
+      ? "Cá nhân"
+      : (workspaces.find((w) => w.id === targetScope)?.name ?? "Workspace");
 
   useEffect(() => {
     if (!open) return;
@@ -48,10 +60,11 @@ export function AddEditModal({
     setError(null);
     setSaving(true);
     try {
+      const { key, workspaceId, keyVersion } = getScopeKey(targetScope, dek);
       if (editing) {
-        await editItem(dek, editing.id, type, data, favorite);
+        await editItem(key, editing.id, type, data, favorite, keyVersion);
       } else {
-        await addItem(dek, type, data, favorite);
+        await addItem(key, type, data, favorite, workspaceId, keyVersion);
       }
       onClose();
     } catch (err) {
@@ -59,6 +72,9 @@ export function AddEditModal({
         const first = (err as { issues: { message?: string }[] }).issues[0];
         setError(first?.message ?? "Dữ liệu không hợp lệ.");
       } else {
+        if (err instanceof ApiHttpError && err.status === 409) {
+          void refreshWorkspacesAndItems().catch(() => {});
+        }
         setError(err instanceof Error ? err.message : String(err));
       }
     } finally {
@@ -67,12 +83,15 @@ export function AddEditModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose}>
+    <Modal open={open} onClose={onClose} dismissable={!saving}>
       <div className="flex items-center justify-between border-b border-line p-5">
-        <h2 className="text-base font-semibold">
-          {editing ? "Sửa mục" : "Thêm mục mới"}
-        </h2>
-        <IconButton onClick={onClose} aria-label="Đóng">
+        <div className="flex min-w-0 items-center gap-2">
+          <h2 className="text-base font-semibold">
+            {editing ? "Sửa mục" : "Thêm mục mới"}
+          </h2>
+          {workspaces.length > 0 && <Tag>{targetLabel}</Tag>}
+        </div>
+        <IconButton onClick={onClose} disabled={saving} aria-label="Đóng">
           <X size={18} />
         </IconButton>
       </div>
@@ -118,7 +137,7 @@ export function AddEditModal({
             Yêu thích
           </button>
           <div className="flex gap-2">
-            <PillButton variant="ghost" onClick={onClose}>
+            <PillButton variant="ghost" onClick={onClose} disabled={saving}>
               Hủy
             </PillButton>
             <PillButton onClick={save} disabled={saving}>
