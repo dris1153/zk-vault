@@ -21,7 +21,8 @@ Built with Next.js 15 (App Router) + self-hosted PostgreSQL (`pg`) + Tailwind CS
 3. **Migrations:** Pending SQL migrations in `db/migrations/` run automatically on Next.js Node server startup (`instrumentation.ts`), or manually via `pnpm db:migrate`.
 4. **Optional Supabase transfer:** Set `SUPABASE_DB_URL` temporarily alongside `DATABASE_URL` and run `pnpm db:migrate:supabase --dry-run` then `pnpm db:migrate:supabase` to copy existing users (with bcrypt hashes), `vault_config`, and `vault_items` verbatim.
 5. **Verify:** `pnpm verify:db` (live end-to-end check against `DATABASE_URL` with automatic cleanup).
-6. **Run:** `pnpm install && pnpm dev` -> http://localhost:3000.
+6. **Run locally:** `pnpm install && pnpm dev` -> http://localhost:3000.
+7. **Self-host with Coolify / Docker:** Build the included 3-stage `Dockerfile` (`output: "standalone"`, exposes port `3000`, bundles `db/migrations` and `public/sw.js`), set `DATABASE_URL` and `DATABASE_SSL_STRICT` as **runtime-only** environment variables (never build args), enable HTTP healthcheck `GET /api/health`, and attach an **HTTPS** domain (mandatory for Web Crypto, WebAuthn PRF biometrics, and PWA service worker).
 
 ## Scripts
 

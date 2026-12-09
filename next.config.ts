@@ -51,6 +51,13 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Enabled in Dockerfile (NEXT_OUTPUT_STANDALONE=true); kept off on Windows local dev to avoid pnpm symlink EPERM.
+  ...(process.env.NEXT_OUTPUT_STANDALONE === "true"
+    ? { output: "standalone" as const }
+    : {}),
+  outputFileTracingExcludes: {
+    "*": ["./node_modules/sharp/**/*", "./node_modules/@img/**/*"],
+  },
   reactStrictMode: true,
   serverExternalPackages: ["pg"],
   async headers() {

@@ -16,9 +16,9 @@ export default function DeployPage() {
   return (
     <DocSection id="trien-khai" title="Triển khai A-Z (PostgreSQL tự host)">
       <P>
-        Toàn bộ quy trình từ con số 0 đến khi app chạy thật với máy chủ PostgreSQL
-        riêng (VPS, Docker, Coolify hoặc Vercel). Chỉ cần đúng một biến môi trường
-        bắt buộc là <InlineCode>DATABASE_URL</InlineCode>.
+        Toàn bộ quy trình từ con số 0 đến khi app chạy thật trên máy chủ riêng
+        (VPS / Docker / Coolify) với PostgreSQL tự host. Chỉ cần đúng một biến môi
+        trường bắt buộc là <InlineCode>DATABASE_URL</InlineCode>.
       </P>
 
       <DiagramFrame caption="Quy trình triển khai với PostgreSQL tự dựng.">
@@ -94,13 +94,19 @@ pnpm dev   # http://localhost:3000`}</CodeBlock>
           Mở trình duyệt, nhập email + tạo hoặc mở khóa vault, lưu kỹ 24 từ recovery.
         </Step>
 
-        <Step n={7} title="Deploy lên VPS / Docker / Coolify / Vercel">
-          Đẩy code lên GitHub, khai báo biến môi trường{" "}
-          <InlineCode>DATABASE_URL</InlineCode> (và{" "}
-          <InlineCode>DATABASE_SSL_STRICT</InlineCode> nếu cần) trên nền tảng host.
-          Chạy <InlineCode>pnpm build</InlineCode> rồi{" "}
-          <InlineCode>pnpm start</InlineCode>. Sau khi có domain HTTPS, mở app và bấm{" "}
-          <strong>Install</strong> (Add to Home Screen) để cài như PWA.
+        <Step n={7} title="Deploy tự host trên Coolify / Docker Standalone">
+          Repo đi kèm sẵn <InlineCode>Dockerfile</InlineCode> 3-stage (Next.js{" "}
+          <InlineCode>output: &quot;standalone&quot;</InlineCode>, chạy user{" "}
+          <InlineCode>nextjs</InlineCode> không quyền root, tích hợp sẵn{" "}
+          <InlineCode>db/migrations/</InlineCode> và <InlineCode>public/sw.js</InlineCode>
+          ). Trên Coolify: chọn build pack <InlineCode>Dockerfile</InlineCode>,
+          expose port <InlineCode>3000</InlineCode>, bật HTTP healthcheck{" "}
+          <InlineCode>GET /api/health</InlineCode> và gắn domain{" "}
+          <strong>HTTPS</strong> (bắt buộc để chạy Web Crypto, WebAuthn sinh trắc
+          và PWA). Khai báo <InlineCode>DATABASE_URL</InlineCode> (nên dùng
+          hostname nội bộ Docker nếu Postgres chạy cùng server) ở chế độ{" "}
+          <strong>Runtime-only</strong> (không truyền vào build args), sau đó bấm
+          Deploy và cài app thành PWA.
         </Step>
       </Steps>
 

@@ -65,6 +65,8 @@ export function parsePgConfig(
     max: 10,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,
+    query_timeout: 15_000,
+    keepAlive: true,
   };
 }
 
