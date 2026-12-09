@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Eye, EyeSlash, ArrowsClockwise } from "@phosphor-icons/react/dist/ssr";
-import type { VaultItemType } from "@/lib/supabase/types";
+import type { VaultItemType } from "@/lib/types/vault";
 import { FIELDS_BY_TYPE } from "@/lib/ui/item-fields";
 import { generatePassword } from "@/lib/ui/password-gen";
 import { parseTotpMeta } from "@/lib/ui/totp";

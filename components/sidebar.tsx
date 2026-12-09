@@ -12,6 +12,7 @@ import type { VaultItem } from "@/lib/vault/items";
 import { hasTotp } from "@/lib/ui/item-filters";
 import type { AppTab } from "@/lib/ui/use-tab";
 import { BrandMark } from "./brand-mark";
+import { WorkspaceSwitcher } from "./workspace-switcher";
 
 interface SidebarProps {
   items: VaultItem[];
@@ -40,10 +41,12 @@ export function Sidebar({
     <aside
       className={`flex w-60 shrink-0 flex-col gap-1 border-r border-line bg-canvas p-3 ${className}`}
     >
-      <div className="flex items-center gap-2.5 px-3 pb-5 pt-2 font-semibold text-ink">
+      <div className="flex items-center gap-2.5 px-3 pb-3 pt-2 font-semibold text-ink">
         <BrandMark variant="tile" size={26} />
         <span>ZKVault</span>
       </div>
+
+      <WorkspaceSwitcher className="mb-3" />
 
       <NavItem
         icon={ShieldCheck}

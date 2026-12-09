@@ -75,6 +75,8 @@ export function CodeRow({
   copied,
   selected = false,
   favicon,
+  canEdit = true,
+  showWorkspaceBadge = false,
   rowRef,
   onCopy,
   onTogglePin,
@@ -88,6 +90,8 @@ export function CodeRow({
   copied: boolean;
   selected?: boolean;
   favicon: boolean;
+  canEdit?: boolean;
+  showWorkspaceBadge?: boolean;
   rowRef?: (el: HTMLDivElement | null) => void;
   onCopy: (entry: CodeEntry, code: string) => void;
   onTogglePin: (item: VaultItem) => void;
@@ -146,7 +150,7 @@ export function CodeRow({
 
   function handlePrimaryClick() {
     if (!totp || !state) {
-      onEdit(entry.item);
+      if (canEdit) onEdit(entry.item);
       return;
     }
     if (masked) {
@@ -155,6 +159,8 @@ export function CodeRow({
     }
     onCopy(entry, state.code);
   }
+
+  const hasMenu = canEdit || (entry.source === "login" && Boolean(onOpenDetail));
 
   return (
     <div
@@ -202,6 +208,11 @@ export function CodeRow({
             {entry.source === "login" && (
               <span className="shrink-0 rounded-full bg-inset px-2 py-0.5 text-[10px] font-medium text-ink-2">
                 Đăng nhập
+              </span>
+            )}
+            {showWorkspaceBadge && (
+              <span className="shrink-0 rounded-full bg-accent-wash px-2 py-0.5 text-[10px] font-medium text-accent-ink">
+                {entry.workspaceName ?? "Cá nhân"}
               </span>
             )}
           </div>
@@ -255,83 +266,93 @@ export function CodeRow({
         </div>
       </button>
 
-      <div className="relative shrink-0" ref={menuRef}>
-        <IconButton
-          type="button"
-          onClick={() => {
-            setMenuOpen((o) => !o);
-            setConfirmDelete(false);
-          }}
-          aria-label={`Tùy chọn cho ${entry.issuer}`}
-          aria-expanded={menuOpen}
-        >
-          <DotsThreeVertical size={18} weight="bold" />
-        </IconButton>
+      {hasMenu && (
+        <div className="relative shrink-0" ref={menuRef}>
+          <IconButton
+            type="button"
+            onClick={() => {
+              setMenuOpen((o) => !o);
+              setConfirmDelete(false);
+            }}
+            aria-label={`Tùy chọn cho ${entry.issuer}`}
+            aria-expanded={menuOpen}
+          >
+            <DotsThreeVertical size={18} weight="bold" />
+          </IconButton>
 
-        {menuOpen && (
-          <div className="absolute right-0 top-10 z-20 w-48 rounded-xl border border-line bg-surface p-1.5 shadow-card">
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                onTogglePin(entry.item);
-              }}
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-ink hover:bg-inset"
-            >
-              <PushPin size={15} weight={entry.pinned ? "fill" : "regular"} />
-              {entry.pinned ? "Bỏ ghim" : "Ghim lên đầu"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                onEdit(entry.item);
-              }}
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-ink hover:bg-inset"
-            >
-              <PencilSimple size={15} />
-              Chỉnh sửa
-            </button>
-            {entry.source === "login" && onOpenDetail && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onOpenDetail(entry.item);
-                }}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-ink hover:bg-inset"
-              >
-                <ArrowSquareOut size={15} />
-                Mở chi tiết đăng nhập
-              </button>
-            )}
-            <div className="my-1 h-px bg-line" />
-            {confirmDelete ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  setConfirmDelete(false);
-                  onDelete(entry.item);
-                }}
-                className="flex w-full items-center gap-2 rounded-lg bg-danger/10 px-2.5 py-2 text-left text-sm font-medium text-danger hover:bg-danger/15"
-              >
-                <Trash size={15} />
-                Xác nhận xóa?
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-danger hover:bg-danger/10"
-              >
-                <Trash size={15} />
-                Xóa
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+          {menuOpen && (
+            <div className="absolute right-0 top-10 z-20 w-48 rounded-xl border border-line bg-surface p-1.5 shadow-card">
+              {canEdit && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onTogglePin(entry.item);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-ink hover:bg-inset"
+                  >
+                    <PushPin size={15} weight={entry.pinned ? "fill" : "regular"} />
+                    {entry.pinned ? "Bỏ ghim" : "Ghim lên đầu"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onEdit(entry.item);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-ink hover:bg-inset"
+                  >
+                    <PencilSimple size={15} />
+                    Chỉnh sửa
+                  </button>
+                </>
+              )}
+              {entry.source === "login" && onOpenDetail && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onOpenDetail(entry.item);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-ink hover:bg-inset"
+                >
+                  <ArrowSquareOut size={15} />
+                  Mở chi tiết đăng nhập
+                </button>
+              )}
+              {canEdit && (
+                <>
+                  <div className="my-1 h-px bg-line" />
+                  {confirmDelete ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setConfirmDelete(false);
+                        onDelete(entry.item);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg bg-danger/10 px-2.5 py-2 text-left text-sm font-medium text-danger hover:bg-danger/15"
+                    >
+                      <Trash size={15} />
+                      Xác nhận xóa?
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(true)}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-danger hover:bg-danger/10"
+                    >
+                      <Trash size={15} />
+                      Xóa
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

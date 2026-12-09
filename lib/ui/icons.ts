@@ -10,7 +10,7 @@ import {
   Database,
 } from "@phosphor-icons/react/dist/ssr";
 import type { Icon } from "@phosphor-icons/react";
-import type { VaultItemType } from "@/lib/supabase/types";
+import type { VaultItemType } from "@/lib/types/vault";
 
 export const TYPE_ICON: Record<VaultItemType, Icon> = {
   login: UserCircle,

@@ -1,15 +1,21 @@
-// Vault item CRUD. Encrypt before insert/update, decrypt after fetch - the
-// server only ever sees ciphertext. All calls run in the browser under RLS.
+// Vault item CRUD. Encrypt before insert/update/move, decrypt after fetch - the
+// server only ever sees ciphertext. All calls go to same-origin /api/vault/items.
 
-import { supabase } from "@/lib/supabase/client";
+import {
+  fetchItemRows,
+  insertItemRow,
+  updateItemRow,
+  patchItemFavorite,
+  deleteItemRow,
+  moveItemRow,
+} from "@/lib/api/items";
 import { encryptJSON, decryptJSON } from "@/lib/crypto";
-import type { VaultItemRow, VaultItemType } from "@/lib/supabase/types";
+import type { VaultItemRow, VaultItemType } from "@/lib/types/vault";
 import { parseItemData, schemaByType, type ItemData } from "./schemas";
-
-const TABLE = "vault_items";
 
 export interface VaultItem {
   id: string;
+  workspaceId: string | null;
   type: VaultItemType;
   favorite: boolean;
   data: ItemData; // decrypted, validated payload
@@ -17,13 +23,14 @@ export interface VaultItem {
   updatedAt: string;
 }
 
-async function rowToItem(row: VaultItemRow, dek: CryptoKey): Promise<VaultItem> {
+async function rowToItem(row: VaultItemRow, key: CryptoKey): Promise<VaultItem> {
   const data = await decryptJSON<ItemData>(
     { iv: row.iv, ct: row.encrypted_data },
-    dek,
+    key,
   );
   return {
     id: row.id,
+    workspaceId: row.workspace_id ?? null,
     type: row.type,
     favorite: row.favorite,
     data,
@@ -32,63 +39,93 @@ async function rowToItem(row: VaultItemRow, dek: CryptoKey): Promise<VaultItem> 
   };
 }
 
-/** Fetch + decrypt all items for the signed-in user (newest first). */
-export async function fetchItems(dek: CryptoKey): Promise<VaultItem[]> {
-  const { data, error } = await supabase()
-    .from(TABLE)
-    .select("*")
-    .order("updated_at", { ascending: false });
-  if (error) throw error;
-  const rows = ((data ?? []) as VaultItemRow[]).filter((r) => r.type in schemaByType);
-  return Promise.all(rows.map((r) => rowToItem(r, dek)));
+/** Fetch + decrypt all accessible items (personal + active workspaces, newest first). */
+export async function fetchItems(
+  dek: CryptoKey,
+  workspaceKeys?: Map<string, CryptoKey>,
+): Promise<VaultItem[]> {
+  const data = await fetchItemRows();
+  const rows = data.filter((r) => r.type in schemaByType);
+  const settled = await Promise.all(
+    rows.map(async (r) => {
+      const wsId = r.workspace_id ?? null;
+      const key = wsId ? workspaceKeys?.get(wsId) : dek;
+      if (!key) return null;
+      try {
+        return await rowToItem(r, key);
+      } catch (err) {
+        // Personal item decryption failure must surface; stale workspace key skips cleanly.
+        if (wsId === null) throw err;
+        return null;
+      }
+    }),
+  );
+  return settled.filter((it): it is VaultItem => it !== null);
 }
 
 export async function createItem(
-  dek: CryptoKey,
+  key: CryptoKey,
   type: VaultItemType,
   data: unknown,
   favorite = false,
+  workspaceId: string | null = null,
+  keyVersion?: number,
 ): Promise<VaultItem> {
   const clean = parseItemData(type, data);
-  const blob = await encryptJSON(clean, dek);
-  // user_id is filled by the column default auth.uid() + enforced by RLS.
-  const { data: row, error } = await supabase()
-    .from(TABLE)
-    .insert({ type, favorite, encrypted_data: blob.ct, iv: blob.iv })
-    .select("*")
-    .single();
-  if (error) throw error;
-  return rowToItem(row as VaultItemRow, dek);
+  const blob = await encryptJSON(clean, key);
+  const row = await insertItemRow({
+    type,
+    favorite,
+    encrypted_data: blob.ct,
+    iv: blob.iv,
+    workspace_id: workspaceId,
+    ...(keyVersion !== undefined ? { keyVersion } : {}),
+  });
+  return rowToItem(row, key);
 }
 
 export async function updateItem(
-  dek: CryptoKey,
+  key: CryptoKey,
   id: string,
   type: VaultItemType,
   data: unknown,
   favorite: boolean,
+  keyVersion?: number,
 ): Promise<VaultItem> {
   const clean = parseItemData(type, data);
-  const blob = await encryptJSON(clean, dek);
-  const { data: row, error } = await supabase()
-    .from(TABLE)
-    .update({ favorite, encrypted_data: blob.ct, iv: blob.iv })
-    .eq("id", id)
-    .select("*")
-    .single();
-  if (error) throw error;
-  return rowToItem(row as VaultItemRow, dek);
+  const blob = await encryptJSON(clean, key);
+  const row = await updateItemRow(id, {
+    favorite,
+    encrypted_data: blob.ct,
+    iv: blob.iv,
+    ...(keyVersion !== undefined ? { keyVersion } : {}),
+  });
+  return rowToItem(row, key);
+}
+
+export async function moveItem(
+  id: string,
+  targetKey: CryptoKey,
+  targetWorkspaceId: string | null,
+  type: VaultItemType,
+  data: unknown,
+  targetKeyVersion?: number,
+): Promise<VaultItem> {
+  const clean = parseItemData(type, data);
+  const blob = await encryptJSON(clean, targetKey);
+  const row = await moveItemRow(id, {
+    targetWorkspaceId,
+    encrypted_data: blob.ct,
+    iv: blob.iv,
+    ...(targetKeyVersion !== undefined ? { targetKeyVersion } : {}),
+  });
+  return rowToItem(row, targetKey);
 }
 
 export async function setFavorite(id: string, favorite: boolean): Promise<void> {
-  const { error } = await supabase()
-    .from(TABLE)
-    .update({ favorite })
-    .eq("id", id);
-  if (error) throw error;
+  await patchItemFavorite(id, favorite);
 }
 
 export async function deleteItem(id: string): Promise<void> {
-  const { error } = await supabase().from(TABLE).delete().eq("id", id);
-  if (error) throw error;
+  await deleteItemRow(id);
 }

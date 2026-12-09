@@ -2,11 +2,11 @@
 //
 //   DEK = random 256-bit data-encryption-key (encrypts every vault item).
 //   DEK is wrapped twice: by KEK_master (from master password) and by
-//   KEK_recovery (from the 24-word recovery key). Supabase stores both wrapped
+//   KEK_recovery (from the 24-word recovery key). PostgreSQL stores both wrapped
 //   copies. Changing the master password only re-wraps the DEK - items are
 //   never re-encrypted.
 //
-// The Supabase Auth password (authSecret) is derived separately from
+// The login auth secret (authSecret) is derived separately from
 // (master + email); see kdf.ts. It is NOT part of KdfParams.
 
 import { DEFAULT_KDF, deriveKEK, deriveAuthSecret } from "./kdf";
@@ -117,8 +117,8 @@ export async function unlockWithRecovery(
  * the auth secret. Recovery key and all encrypted items remain untouched.
  *
  * PERSISTENCE CONTRACT: the caller MUST persist both results
- * (kdfParams, wrappedDekMaster) atomically together with the Supabase Auth
- * password update (authSecret). A partial write bricks the vault.
+ * (kdfParams, wrappedDekMaster) atomically together with the server auth hash
+ * update (authSecret). A partial write bricks the vault.
  */
 export async function changeMaster(
   dek: CryptoKey,

@@ -13,7 +13,7 @@ import {
 import { useVault } from "@/lib/vault/use-vault";
 import { useBiometric } from "@/lib/vault/use-biometric";
 import { getVaultEmail, clearVaultEmail } from "@/lib/vault/identity";
-import { signOutVault } from "@/lib/supabase/auth";
+import { signOutVault } from "@/lib/api/auth";
 import { PillButton } from "./ui-kit";
 import { BrandMark } from "./brand-mark";
 

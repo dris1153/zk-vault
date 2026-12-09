@@ -11,7 +11,9 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import type { VaultItem } from "@/lib/vault/items";
 import { removeItem, toggleFavorite } from "@/lib/vault/item-actions";
+import { refreshWorkspacesAndItems } from "@/lib/vault/workspace-loader";
 import { useSettings } from "@/lib/vault/settings-store";
+import { canEditScope, useWorkspaces } from "@/lib/vault/workspaces-store";
 import { useNow } from "@/lib/ui/use-now";
 import { useClipboard } from "@/lib/ui/use-clipboard";
 import {
@@ -26,10 +28,13 @@ import { IconButton, PillButton } from "./ui-kit";
 import { Toast } from "./toast";
 import { QrScannerModal } from "./qr-scanner-modal";
 import { ImportGaModal } from "./import-ga-modal";
+import { WorkspaceSwitcher } from "./workspace-switcher";
 import type { FormData } from "./item-form";
 
 export function CodesScreen({
   items,
+  allItems,
+  canEdit = true,
   loading,
   dek,
   modalOpen,
@@ -39,6 +44,8 @@ export function CodesScreen({
   onOpenLoginDetail,
 }: {
   items: VaultItem[];
+  allItems: VaultItem[];
+  canEdit?: boolean;
   loading: boolean;
   dek: CryptoKey;
   modalOpen: boolean;
@@ -48,10 +55,13 @@ export function CodesScreen({
   onOpenLoginDetail: (item: VaultItem) => void;
 }) {
   const { settings } = useSettings();
+  const workspaces = useWorkspaces((s) => s.workspaces);
+  const activeScope = useWorkspaces((s) => s.activeScope);
   const now = useNow(1000);
   const { copy, copiedField, remaining } = useClipboard(
     settings.clipboardClearSeconds,
   );
+  const [codesScope, setCodesScope] = useState<"current" | "all">("current");
   const [query, setQuery] = useState("");
   const [selectedIdx, setSelectedIdx] = useState(-1);
   const [qrOpen, setQrOpen] = useState(false);
@@ -61,7 +71,22 @@ export function CodesScreen({
   const searchRef = useRef<HTMLInputElement>(null);
   const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
-  const allEntries = useMemo(() => toCodeEntries(items), [items]);
+  const hasWorkspaces = workspaces.length > 0;
+  const showAll = hasWorkspaces && codesScope === "all";
+  const activeName =
+    activeScope === "personal"
+      ? "Cá nhân"
+      : (workspaces.find((w) => w.id === activeScope)?.name ?? "Workspace");
+
+  const workspaceNames = useMemo(
+    () => new Map(workspaces.map((w) => [w.id, w.name])),
+    [workspaces],
+  );
+  const sourceItems = showAll ? allItems : items;
+  const allEntries = useMemo(
+    () => toCodeEntries(sourceItems, workspaceNames),
+    [sourceItems, workspaceNames],
+  );
   const filtered = useMemo(
     () => filterCodeEntries(allEntries, query),
     [allEntries, query],
@@ -96,6 +121,20 @@ export function CodesScreen({
 
   function handleCopy(entry: CodeEntry, code: string) {
     void copy(entry.id, code);
+  }
+
+  function handleTogglePin(it: VaultItem) {
+    void toggleFavorite(it).catch((err) => {
+      setToastMsg(err instanceof Error ? err.message : "Không thể cập nhật.");
+      void refreshWorkspacesAndItems().catch(() => {});
+    });
+  }
+
+  function handleDeleteCode(it: VaultItem) {
+    void removeItem(it.id).catch((err) => {
+      setToastMsg(err instanceof Error ? err.message : "Không thể xóa mục.");
+      void refreshWorkspacesAndItems().catch(() => {});
+    });
   }
 
   // Desktop keyboard flow: Ctrl+K / type-to-search, Up/Down, Enter to copy, Esc to clear.
@@ -199,6 +238,7 @@ export function CodesScreen({
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-canvas">
       <header className="flex h-16 shrink-0 items-center gap-2 border-b border-line bg-canvas px-4 sm:gap-3 sm:px-6">
+        <WorkspaceSwitcher compact className="md:hidden" />
         <h1 className="hidden text-[18px] font-semibold tracking-[-0.2px] text-ink md:block">
           Mã 2FA
         </h1>
@@ -226,25 +266,33 @@ export function CodesScreen({
 
         <div className="hidden flex-1 md:block" />
 
-        <PillButton
-          variant="ghost"
-          onClick={() => setGaOpen(true)}
-          className="hidden sm:inline-flex"
-        >
-          <QrCode size={16} /> Import GA
-        </PillButton>
-        <IconButton
-          onClick={() => setQrOpen(true)}
-          title="Quét mã QR"
-          aria-label="Quét mã QR"
-          className="sm:hidden"
-        >
-          <QrCode size={19} />
-        </IconButton>
-        <PillButton onClick={() => onAddManual()}>
-          <Plus size={16} /> <span className="hidden sm:inline">Thêm mã</span>
-          <span className="sm:hidden">Thêm</span>
-        </PillButton>
+        {canEdit ? (
+          <>
+            <PillButton
+              variant="ghost"
+              onClick={() => setGaOpen(true)}
+              className="hidden sm:inline-flex"
+            >
+              <QrCode size={16} /> Import GA
+            </PillButton>
+            <IconButton
+              onClick={() => setQrOpen(true)}
+              title="Quét mã QR"
+              aria-label="Quét mã QR"
+              className="sm:hidden"
+            >
+              <QrCode size={19} />
+            </IconButton>
+            <PillButton onClick={() => onAddManual()}>
+              <Plus size={16} /> <span className="hidden sm:inline">Thêm mã</span>
+              <span className="sm:hidden">Thêm</span>
+            </PillButton>
+          </>
+        ) : (
+          <span className="shrink-0 rounded-full bg-inset px-2.5 py-1 text-xs font-medium text-muted">
+            Chỉ xem
+          </span>
+        )}
         <IconButton
           onClick={onLock}
           title="Khóa ngay"
@@ -257,10 +305,40 @@ export function CodesScreen({
 
       <div className="flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 md:pb-8">
         <div className="mx-auto max-w-3xl">
+          {hasWorkspaces && (
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <div className="inline-flex rounded-full bg-inset p-1 text-xs font-medium">
+                <button
+                  type="button"
+                  onClick={() => setCodesScope("current")}
+                  className={`rounded-full px-3 py-1 transition ${
+                    !showAll
+                      ? "bg-surface text-ink shadow-row"
+                      : "text-muted hover:text-ink"
+                  }`}
+                >
+                  Kho hiện tại ({activeName})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCodesScope("all")}
+                  className={`rounded-full px-3 py-1 transition ${
+                    showAll
+                      ? "bg-surface text-ink shadow-row"
+                      : "text-muted hover:text-ink"
+                  }`}
+                >
+                  Tất cả
+                </button>
+              </div>
+            </div>
+          )}
+
           {allEntries.length === 0 && loading ? (
             <CodesSkeleton />
           ) : allEntries.length === 0 ? (
             <EmptyCodes
+              canEdit={canEdit}
               onScanQr={() => setQrOpen(true)}
               onImportGa={() => setGaOpen(true)}
               onManual={() => onAddManual()}
@@ -289,11 +367,13 @@ export function CodesScreen({
                         copied={copiedField === entry.id}
                         selected={selectedIdx === idx}
                         favicon={settings.fetchFavicons}
+                        canEdit={canEditScope(entry.workspaceId ?? "personal")}
+                        showWorkspaceBadge={showAll}
                         rowRef={bindRowRef(entry.id)}
                         onCopy={handleCopy}
-                        onTogglePin={(it) => void toggleFavorite(it)}
+                        onTogglePin={handleTogglePin}
                         onEdit={onEdit}
-                        onDelete={(it) => void removeItem(it.id)}
+                        onDelete={handleDeleteCode}
                         onOpenDetail={
                           entry.source === "login"
                             ? onOpenLoginDetail
@@ -322,11 +402,13 @@ export function CodesScreen({
                         copied={copiedField === entry.id}
                         selected={selectedIdx === pinned.length + idx}
                         favicon={settings.fetchFavicons}
+                        canEdit={canEditScope(entry.workspaceId ?? "personal")}
+                        showWorkspaceBadge={showAll}
                         rowRef={bindRowRef(entry.id)}
                         onCopy={handleCopy}
-                        onTogglePin={(it) => void toggleFavorite(it)}
+                        onTogglePin={handleTogglePin}
                         onEdit={onEdit}
-                        onDelete={(it) => void removeItem(it.id)}
+                        onDelete={handleDeleteCode}
                         onOpenDetail={
                           entry.source === "login"
                             ? onOpenLoginDetail
@@ -355,6 +437,7 @@ export function CodesScreen({
           setGaInitialUri(null);
         }}
         dek={dek}
+        targetScope={activeScope}
         initialUri={gaInitialUri}
       />
 
@@ -364,10 +447,12 @@ export function CodesScreen({
 }
 
 function EmptyCodes({
+  canEdit,
   onScanQr,
   onImportGa,
   onManual,
 }: {
+  canEdit: boolean;
   onScanQr: () => void;
   onImportGa: () => void;
   onManual: () => void;
@@ -379,27 +464,31 @@ function EmptyCodes({
       </span>
       <h2 className="text-[18px] font-semibold text-ink">Chưa có mã 2FA nào</h2>
       <p className="mt-1.5 text-sm text-muted">
-        Thêm mã xác thực hai bước để mở app lên là thấy và copy ngay.
+        {canEdit
+          ? "Thêm mã xác thực hai bước để mở app lên là thấy và copy ngay."
+          : "Kho này chưa có mã xác thực hai bước nào."}
       </p>
-      <div className="mt-6 flex w-full flex-col gap-2.5">
-        <PillButton onClick={onScanQr} className="w-full py-2.5">
-          <QrCode size={17} /> Quét mã QR
-        </PillButton>
-        <PillButton
-          variant="ghost"
-          onClick={onImportGa}
-          className="w-full py-2.5"
-        >
-          <QrCode size={17} /> Import từ Google Authenticator
-        </PillButton>
-        <PillButton
-          variant="ghost"
-          onClick={onManual}
-          className="w-full py-2.5"
-        >
-          <Keyboard size={17} /> Nhập secret thủ công
-        </PillButton>
-      </div>
+      {canEdit && (
+        <div className="mt-6 flex w-full flex-col gap-2.5">
+          <PillButton onClick={onScanQr} className="w-full py-2.5">
+            <QrCode size={17} /> Quét mã QR
+          </PillButton>
+          <PillButton
+            variant="ghost"
+            onClick={onImportGa}
+            className="w-full py-2.5"
+          >
+            <QrCode size={17} /> Import từ Google Authenticator
+          </PillButton>
+          <PillButton
+            variant="ghost"
+            onClick={onManual}
+            className="w-full py-2.5"
+          >
+            <Keyboard size={17} /> Nhập secret thủ công
+          </PillButton>
+        </div>
+      )}
     </div>
   );
 }

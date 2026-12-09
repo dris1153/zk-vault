@@ -1,13 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useVault } from "@/lib/vault/use-vault";
 import { useItems } from "@/lib/vault/items-store";
 import { removeItem } from "@/lib/vault/item-actions";
+import { refreshWorkspacesAndItems } from "@/lib/vault/workspace-loader";
 import type { VaultItem } from "@/lib/vault/items";
-import type { VaultItemType } from "@/lib/supabase/types";
+import type { VaultItemType } from "@/lib/types/vault";
 import { useSettings } from "@/lib/vault/settings-store";
 import { usePasswordHealth } from "@/lib/vault/use-password-health";
+import { canEditScope, useWorkspaces } from "@/lib/vault/workspaces-store";
+import {
+  isWorkspaceModalOpen,
+  useWorkspaceUi,
+} from "@/lib/vault/workspace-ui-store";
 import { useTab } from "@/lib/ui/use-tab";
 import { useMediaQuery } from "@/lib/ui/use-media-query";
 import { Sidebar } from "./sidebar";
@@ -17,12 +23,17 @@ import { VaultScreen } from "./vault-screen";
 import { AddEditModal } from "./add-edit-modal";
 import { SettingsDialog } from "./settings-dialog";
 import { SecurityCheckModal } from "./security-check-modal";
+import { WorkspaceModals } from "./workspace-modals";
 import type { FormData } from "./item-form";
 
 export function AppShell() {
   const { dek, lock } = useVault();
   const items = useItems((s) => s.items);
   const itemsLoading = useItems((s) => s.loading);
+  const activeScope = useWorkspaces((s) => s.activeScope);
+  const workspaces = useWorkspaces((s) => s.workspaces);
+  const setActiveScope = useWorkspaces((s) => s.setActiveScope);
+  const wsModalOpen = useWorkspaceUi(isWorkspaceModalOpen);
   const breachEnabled = useSettings((s) => s.settings.breachCheckEnabled);
   const isDesktop = useMediaQuery("(min-width: 1024px)");
 
@@ -35,15 +46,43 @@ export function AppShell() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
   const [healthDeep, setHealthDeep] = useState(false); // latches once the panel is opened
+  const prevScopeRef = useRef(activeScope);
 
-  const { report, loading: healthLoading } = usePasswordHealth({
-    breach: breachEnabled && securityOpen,
-    weak: healthDeep,
-  });
+  const scopedItems = useMemo(
+    () =>
+      items.filter((i) =>
+        activeScope === "personal"
+          ? i.workspaceId === null
+          : i.workspaceId === activeScope,
+      ),
+    [items, activeScope],
+  );
+
+  // Compute role capability reactively when activeScope or workspaces change.
+  const canEditActive = useMemo(() => {
+    void workspaces;
+    return canEditScope(activeScope);
+  }, [activeScope, workspaces]);
+
+  useEffect(() => {
+    if (prevScopeRef.current !== activeScope) {
+      prevScopeRef.current = activeScope;
+      closeDetail();
+    }
+  }, [activeScope, closeDetail]);
+
+  const { report, loading: healthLoading } = usePasswordHealth(
+    {
+      breach: breachEnabled && securityOpen,
+      weak: healthDeep,
+    },
+    scopedItems,
+  );
 
   if (!dek) return null;
 
   const openAdd = (type: VaultItemType, data?: FormData) => {
+    if (!canEditActive) return;
     setEditing(null);
     setPresetType(type);
     setPresetData(data);
@@ -51,13 +90,27 @@ export function AppShell() {
   };
 
   const openEdit = (item: VaultItem) => {
+    if (!canEditScope(item.workspaceId ?? "personal")) return;
     setAddOpen(false);
     setEditing(item);
   };
 
   const handleDelete = async (item: VaultItem) => {
-    await removeItem(item.id);
-    if (detailId === item.id) closeDetail();
+    try {
+      await removeItem(item.id);
+      if (detailId === item.id) closeDetail();
+    } catch {
+      void refreshWorkspacesAndItems().catch(() => {});
+    }
+  };
+
+  const handleOpenLoginDetail = (item: VaultItem) => {
+    const targetScope = item.workspaceId ?? "personal";
+    if (targetScope !== activeScope) {
+      prevScopeRef.current = targetScope;
+      setActiveScope(targetScope);
+    }
+    openDetail(item.id, !isDesktop);
   };
 
   const openSecurity = () => {
@@ -65,13 +118,14 @@ export function AppShell() {
     setSecurityOpen(true);
   };
 
-  const modalOpen = addOpen || editing !== null || settingsOpen || securityOpen;
+  const modalOpen =
+    addOpen || editing !== null || settingsOpen || securityOpen || wsModalOpen;
 
   return (
     <div className="grid h-dvh grid-cols-1 bg-canvas md:grid-cols-[240px_1fr]">
       <Sidebar
         className="hidden md:flex"
-        items={items}
+        items={scopedItems}
         tab={tab}
         onTab={setTab}
         onOpenSettings={() => setSettingsOpen(true)}
@@ -83,18 +137,21 @@ export function AppShell() {
       <main className="flex min-h-0 min-w-0 flex-col">
         {tab === "codes" ? (
           <CodesScreen
-            items={items}
+            items={scopedItems}
+            allItems={items}
+            canEdit={canEditActive}
             loading={itemsLoading}
             dek={dek}
             modalOpen={modalOpen}
             onLock={lock}
             onAddManual={(data) => openAdd("authenticator", data)}
             onEdit={openEdit}
-            onOpenLoginDetail={(it) => openDetail(it.id, !isDesktop)}
+            onOpenLoginDetail={handleOpenLoginDetail}
           />
         ) : (
           <VaultScreen
-            items={items}
+            items={scopedItems}
+            canEdit={canEditActive}
             loading={itemsLoading}
             selectedId={detailId}
             modalOpen={modalOpen}
@@ -144,6 +201,8 @@ export function AppShell() {
           openDetail(id, !isDesktop);
         }}
       />
+
+      <WorkspaceModals />
     </div>
   );
 }

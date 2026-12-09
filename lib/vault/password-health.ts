@@ -3,7 +3,7 @@
 // plaintext password - only the affected item entries.
 
 import type { VaultItem } from "./items";
-import type { VaultItemType } from "@/lib/supabase/types";
+import type { VaultItemType } from "@/lib/types/vault";
 
 export interface HealthEntry {
   id: string;

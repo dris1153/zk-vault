@@ -3,7 +3,7 @@
 // only ever offers values that actually exist.
 
 import type { VaultItem } from "@/lib/vault/items";
-import type { VaultItemType } from "@/lib/supabase/types";
+import type { VaultItemType } from "@/lib/types/vault";
 import { findPlatform, domainOf } from "./platforms";
 import { engineLabel } from "./db-engines";
 

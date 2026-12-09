@@ -8,6 +8,8 @@ import { parseTotpMeta } from "./totp";
 export interface CodeEntry {
   id: string;
   item: VaultItem;
+  workspaceId: string | null;
+  workspaceName: string | null;
   issuer: string;
   account: string;
   secret: string;
@@ -20,7 +22,10 @@ export interface CodeEntry {
 const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 
 /** Extract every vault item that carries a TOTP secret into a CodeEntry list. */
-export function toCodeEntries(items: VaultItem[]): CodeEntry[] {
+export function toCodeEntries(
+  items: VaultItem[],
+  workspaceNames?: Map<string, string>,
+): CodeEntry[] {
   const out: CodeEntry[] = [];
   for (const item of items) {
     if (item.type !== "authenticator" && item.type !== "login") continue;
@@ -38,10 +43,16 @@ export function toCodeEntries(items: VaultItem[]): CodeEntry[] {
     const tags = Array.isArray(item.data.tags)
       ? item.data.tags.filter((t): t is string => typeof t === "string")
       : [];
+    const workspaceId = item.workspaceId ?? null;
+    const workspaceName = workspaceId
+      ? (workspaceNames?.get(workspaceId) ?? null)
+      : null;
 
     out.push({
       id: item.id,
       item,
+      workspaceId,
+      workspaceName,
       issuer,
       account,
       secret,

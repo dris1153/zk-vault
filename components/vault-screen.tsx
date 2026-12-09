@@ -8,7 +8,7 @@ import {
   SquaresFour,
 } from "@phosphor-icons/react/dist/ssr";
 import type { VaultItem } from "@/lib/vault/items";
-import type { VaultItemType } from "@/lib/supabase/types";
+import type { VaultItemType } from "@/lib/types/vault";
 import { searchItems } from "@/lib/vault/search";
 import {
   FACET_BY_TYPE,
@@ -32,9 +32,11 @@ import { ItemDetail } from "./item-detail";
 import { DetailDrawer } from "./detail-drawer";
 import { BrandMark } from "./brand-mark";
 import { Toast } from "./toast";
+import { WorkspaceSwitcher } from "./workspace-switcher";
 
 export function VaultScreen({
   items,
+  canEdit = true,
   loading,
   selectedId,
   modalOpen,
@@ -46,6 +48,7 @@ export function VaultScreen({
   onLock,
 }: {
   items: VaultItem[];
+  canEdit?: boolean;
   loading: boolean;
   selectedId: string | null;
   modalOpen: boolean;
@@ -216,6 +219,7 @@ export function VaultScreen({
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-canvas">
       <header className="flex h-16 shrink-0 items-center gap-2 border-b border-line bg-canvas px-4 sm:gap-3 sm:px-6">
+        <WorkspaceSwitcher compact className="md:hidden" />
         <div className="relative flex-1 sm:max-w-xl">
           <MagnifyingGlass
             size={17}
@@ -269,10 +273,16 @@ export function VaultScreen({
 
         <div className="hidden flex-1 sm:block" />
 
-        <PillButton onClick={onAdd}>
-          <Plus size={16} /> <span className="hidden sm:inline">Thêm mục</span>
-          <span className="sm:hidden">Thêm</span>
-        </PillButton>
+        {canEdit ? (
+          <PillButton onClick={onAdd}>
+            <Plus size={16} /> <span className="hidden sm:inline">Thêm mục</span>
+            <span className="sm:hidden">Thêm</span>
+          </PillButton>
+        ) : (
+          <span className="shrink-0 rounded-full bg-inset px-2.5 py-1 text-xs font-medium text-muted">
+            Chỉ xem
+          </span>
+        )}
         <IconButton
           onClick={onLock}
           title="Khóa ngay"
@@ -311,7 +321,9 @@ export function VaultScreen({
                   />
                   <p className="font-medium text-ink">Chưa có mục nào</p>
                   <p className="mt-1 text-sm">
-                    Bấm nút Thêm mục để lưu thông tin đầu tiên vào vault.
+                    {canEdit
+                      ? "Bấm nút Thêm mục để lưu thông tin đầu tiên vào vault."
+                      : "Kho này chưa có mục nào được chia sẻ."}
                   </p>
                 </>
               )}
@@ -336,6 +348,7 @@ export function VaultScreen({
           {selected ? (
             <ItemDetail
               item={selected}
+              canEdit={canEdit}
               clearSeconds={clearSeconds}
               onClose={onCloseDetail}
               onEdit={onEdit}
@@ -356,6 +369,7 @@ export function VaultScreen({
       {!isDesktop && (
         <DetailDrawer
           item={selected}
+          canEdit={canEdit}
           clearSeconds={clearSeconds}
           onClose={onCloseDetail}
           onEdit={onEdit}

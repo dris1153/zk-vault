@@ -3,7 +3,9 @@
 
 import { create } from "zustand";
 import { fetchItems, type VaultItem } from "./items";
-import type { VaultItemType } from "@/lib/supabase/types";
+import { useSession } from "./session";
+import { getWorkspaceKeyMap } from "./workspaces-store";
+import type { VaultItemType } from "@/lib/types/vault";
 
 interface ItemsState {
   items: VaultItem[];
@@ -12,6 +14,7 @@ interface ItemsState {
   setLoading: (loading: boolean) => void;
   upsert: (item: VaultItem) => void;
   remove: (id: string) => void;
+  removeByWorkspace: (workspaceId: string) => void;
   clear: () => void;
 }
 
@@ -26,18 +29,31 @@ export const useItems = create<ItemsState>((set) => ({
       return { items: [item, ...rest] };
     }),
   remove: (id) => set((s) => ({ items: s.items.filter((i) => i.id !== id) })),
+  removeByWorkspace: (workspaceId) =>
+    set((s) => ({
+      items: s.items.filter((i) => i.workspaceId !== workspaceId),
+    })),
   clear: () => set({ items: [], loading: false }),
 }));
 
-/** Decrypt and load all items into the store (called on unlock). */
-export async function loadItems(dek: CryptoKey): Promise<void> {
-  // Set loading synchronously (same tick as setUnlocked) so the grid shows
-  // skeletons instead of a flash of the empty state.
+/** Decrypt and load all personal + workspace items into the store. */
+export async function loadItems(
+  dek: CryptoKey,
+  workspaceKeys?: Map<string, CryptoKey>,
+  expectedEpoch?: number,
+): Promise<void> {
+  const ep = expectedEpoch ?? useSession.getState().epoch;
   useItems.getState().setLoading(true);
   try {
-    useItems.getState().setItems(await fetchItems(dek));
+    const wsKeys = workspaceKeys ?? getWorkspaceKeyMap();
+    const fetched = await fetchItems(dek, wsKeys);
+    const s = useSession.getState();
+    if (s.epoch !== ep || s.status === "locked") return;
+    useItems.getState().setItems(fetched);
   } finally {
-    useItems.getState().setLoading(false);
+    if (useSession.getState().epoch === ep) {
+      useItems.getState().setLoading(false);
+    }
   }
 }
 
