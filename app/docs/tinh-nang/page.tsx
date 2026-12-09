@@ -113,6 +113,39 @@ export default function HowToPage() {
           và tùy chọn đối chiếu dữ liệu rò rỉ HIBP (mặc định tắt).
         </li>
       </Bullets>
+
+      <H3>Workspace chung &amp; mời thành viên</H3>
+      <Bullets>
+        <li>
+          Kho <strong>Cá nhân</strong> luôn tách biệt và mã hóa riêng bằng DEK cá
+          nhân. Bạn có thể tạo không giới hạn <strong>Workspace chung</strong>{" "}
+          (ví dụ Công ty, Gia đình, DevOps) từ bộ chọn ở góc trên thanh bên (hoặc
+          thanh đầu trên điện thoại).
+        </li>
+        <li>
+          <strong>Mời thành viên theo email:</strong> Owner nhập email tài khoản
+          ZKVault của đồng đội, đối chiếu mã vân tay khóa công khai rồi gửi lời
+          mời ngay trong app (không cần SMTP). Người được mời chỉ cần mở app và
+          bấm <strong>Chấp nhận</strong>.
+        </li>
+        <li>
+          <strong>3 mức phân quyền:</strong> <InlineCode>Owner</InlineCode> (quản
+          trị thành viên, đổi tên, xóa workspace), <InlineCode>Editor</InlineCode>{" "}
+          (thêm/sửa/xóa/di chuyển mục), và <InlineCode>Chỉ xem</InlineCode> (chỉ
+          xem và copy mã/mật khẩu).
+        </li>
+        <li>
+          <strong>Mã 2FA tổng hợp:</strong> khi bạn tham gia ít nhất 1 workspace
+          chung, tab <strong>Mã 2FA</strong> hiện thêm bộ chuyển{" "}
+          <InlineCode>Kho hiện tại | Tất cả</InlineCode> để xem gộp toàn bộ mã
+          2FA kèm nhãn workspace.
+        </li>
+        <li>
+          <strong>Di chuyển / sao chép mục:</strong> trong chi tiết mục, bấm nút
+          chuyển kho để mã hóa lại và di chuyển hoặc sao chép mục giữa kho Cá nhân
+          và các workspace bạn có quyền chỉnh sửa.
+        </li>
+      </Bullets>
     </DocSection>
   );
 }
