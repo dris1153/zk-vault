@@ -135,3 +135,46 @@ export function ShopifyIcon(p: Props) {
     </Badge>
   );
 }
+
+export function MailcowIcon(p: Props) {
+  return (
+    <Badge {...p} bg="#2B8AE2">
+      <rect x="5.5" y="7.5" width="13" height="9" rx="1.6" stroke="#fff" strokeWidth="1.8" />
+      <path d="m6.2 8.4 5.8 4.4 5.8-4.4" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </Badge>
+  );
+}
+
+export function RoundcubeIcon(p: Props) {
+  return (
+    <Badge {...p} bg="#37BEFF">
+      <circle cx="12" cy="12" r="5.5" stroke="#fff" strokeWidth="1.8" />
+      <path d="M8.8 11.4 12 9.4l3.2 2v3.2L12 16.5l-3.2-1.9v-3.2Z" fill="#fff" />
+    </Badge>
+  );
+}
+
+export function PosteIcon(p: Props) {
+  return (
+    <Badge {...p} bg="#1E293B">
+      <path d="M6.2 15.5 18 7.5l-3.2 9.2-3.4-2.1-2.2 1.8v-2.7l7.2-4.8" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </Badge>
+  );
+}
+
+export function ProtonMailIcon(p: Props) {
+  return (
+    <Badge {...p} bg="#6D4AFF">
+      <path d="M6.2 8.2v8.2h11.6V8.2L12 12.8 6.2 8.2Z" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
+    </Badge>
+  );
+}
+
+export function ZohoMailIcon(p: Props) {
+  return (
+    <Badge {...p} bg="#0E7AFE">
+      <rect x="5.5" y="7.2" width="13" height="9.6" rx="1.6" stroke="#fff" strokeWidth="1.8" />
+      <path d="M8.8 10h6.4l-6.4 4h6.4" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </Badge>
+  );
+}
