@@ -2,21 +2,11 @@
 
 import { useRef, useState } from "react";
 import {
-  Eye,
-  EyeSlash,
-  LockSimple,
-  LockSimpleOpen,
-  Plus,
-  Trash,
-  ClipboardText,
+  Eye, EyeSlash, LockSimple, LockSimpleOpen, Plus, Trash, ClipboardText,
 } from "@phosphor-icons/react/dist/ssr";
 import {
-  API_KEY_PRESETS,
-  X_ACCESS_TOKEN_FIELDS,
-  applyPresetToFields,
-  normalizeApiKeyFields,
-  type ApiKeyField,
-  type ApiKeyPresetId,
+  API_KEY_PRESETS, X_ACCESS_TOKEN_FIELDS, applyPresetToFields, normalizeApiKeyFields,
+  type ApiKeyField, type ApiKeyPresetId,
 } from "@/lib/ui/api-key-presets";
 import { findServiceByName } from "@/lib/ui/services";
 import { mergeEnvIntoFields, parseEnvBlock } from "@/lib/ui/env-format";
@@ -30,13 +20,7 @@ function readEditableFields(value: Record<string, unknown>): ApiKeyField[] {
   return normalizeApiKeyFields(value);
 }
 
-export function ApiKeyFields({
-  value,
-  onChange,
-}: {
-  value: Record<string, unknown>;
-  onChange: (next: Record<string, unknown>) => void;
-}) {
+export function ApiKeyFields({ value, onChange }: { value: Record<string, unknown>; onChange: (next: Record<string, unknown>) => void }) {
   const service = typeof value.service === "string" ? value.service : "";
   const activePreset = (typeof value.preset === "string" ? value.preset : "standard") as ApiKeyPresetId;
   const fields = readEditableFields(value);
@@ -137,7 +121,7 @@ export function ApiKeyFields({
 
       {envOpen && (
         <div className="flex flex-col gap-2 rounded-xl border border-line bg-inset/60 p-3">
-          <TextArea rows={4} value={envDraft} onChange={(e) => setEnvDraft(e.target.value)} placeholder={"GOOGLE_CLIENT_ID=...\nGOOGLE_CLIENT_SECRET=..."} className="bg-surface font-mono text-xs" />
+          <TextArea rows={4} value={envDraft} onChange={(e) => setEnvDraft(e.target.value)} placeholder={"GOOGLE_CLIENT_ID=...\nGOOGLE_CLIENT_SECRET=..."} className="bg-surface font-mono text-base sm:text-xs" />
           <div className="flex items-center justify-end gap-2">
             <button type="button" onClick={() => setEnvOpen(false)} className="rounded-full px-3 py-1 text-xs text-muted hover:text-ink">Đóng</button>
             <button type="button" onClick={handleApplyEnv} className="rounded-full bg-ink px-3 py-1 text-xs font-medium text-white hover:bg-ink/90">Tách vào các ô</button>
@@ -159,7 +143,7 @@ export function ApiKeyFields({
                   onChange={(e) => updateFields(fields.map((r, i) => (i === idx ? { ...r, label: e.target.value, envKey: undefined } : r)))}
                   placeholder="Tên trường"
                   aria-label="Tên trường"
-                  className="min-w-0 flex-1 bg-transparent text-[12px] font-medium tracking-[0.3px] text-muted focus:text-ink focus:outline-none"
+                  className="min-w-0 flex-1 bg-transparent text-base font-medium tracking-[0.3px] text-muted focus:text-ink focus:outline-none sm:text-[12px]"
                 />
                 <button
                   type="button"

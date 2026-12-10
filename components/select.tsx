@@ -75,7 +75,7 @@ export function Select<T extends string | number>({
       {open && (
         <div
           role="listbox"
-          className="absolute z-10 left-0 right-0 -bottom-2 flex flex-col gap-1 translate-y-full max-h-72 overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-card"
+          className="flex max-h-60 flex-col gap-1 overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-card"
         >
           {options.map((o) => {
             const active = o.value === value;

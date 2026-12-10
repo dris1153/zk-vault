@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Star, X } from "@phosphor-icons/react/dist/ssr";
 import type { VaultItem } from "@/lib/vault/items";
 import type { VaultItemType } from "@/lib/types/vault";
@@ -40,6 +40,7 @@ export function AddEditModal({
   const [favorite, setFavorite] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const typeChipRefs = useRef<Map<VaultItemType, HTMLButtonElement>>(new Map());
 
   // Always encrypt an edited item with its OWN workspace key, never activeScope.
   const targetScope = editing ? (editing.workspaceId ?? "personal") : activeScope;
@@ -61,6 +62,14 @@ export function AddEditModal({
       setFavorite(Boolean(presetFavorite));
     }
   }, [open, editing, presetType, presetData, presetFavorite]);
+
+  useEffect(() => {
+    if (!open || editing) return;
+    const el = typeChipRefs.current.get(type);
+    if (el && typeof el.scrollIntoView === "function") {
+      el.scrollIntoView({ inline: "center", block: "nearest" });
+    }
+  }, [open, editing, type]);
 
   function switchType(nextType: VaultItemType) {
     if (nextType === type) return;
@@ -109,8 +118,8 @@ export function AddEditModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} dismissable={!saving}>
-      <div className="flex items-center justify-between border-b border-line p-5">
+    <Modal open={open} onClose={onClose} dismissable={!saving} flushBottom>
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-4 py-3.5 sm:p-5">
         <div className="flex min-w-0 items-center gap-2">
           <h2 className="text-base font-semibold">
             {editing ? "Sửa mục" : "Thêm mục mới"}
@@ -122,18 +131,22 @@ export function AddEditModal({
         </IconButton>
       </div>
 
-      <div className="p-5">
+      <div className="px-4 py-4 sm:p-5">
         {!editing && (
-          <div className="mb-5 flex flex-wrap gap-2">
+          <div className="no-scrollbar -mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mb-5 sm:flex-wrap sm:gap-2 sm:px-0">
             {TYPE_ORDER.map((t) => {
               const Icon = TYPE_ICON[t];
               const active = type === t;
               return (
                 <button
                   key={t}
+                  ref={(el) => {
+                    if (el) typeChipRefs.current.set(t, el);
+                    else typeChipRefs.current.delete(t);
+                  }}
                   type="button"
                   onClick={() => switchType(t)}
-                  className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition ${
+                  className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition ${
                     active
                       ? "bg-ink text-white shadow-button"
                       : "border border-line bg-surface text-muted hover:bg-inset hover:text-ink"
@@ -150,26 +163,26 @@ export function AddEditModal({
         <ItemForm type={type} value={data} onChange={setData} />
 
         {error && <p className="mt-3 text-sm text-danger">{error}</p>}
+      </div>
 
-        <div className="mt-5 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => setFavorite((f) => !f)}
-            className={`flex items-center gap-1.5 text-sm transition ${
-              favorite ? "font-medium text-accent-ink" : "text-muted hover:text-ink"
-            }`}
-          >
-            <Star size={16} weight={favorite ? "fill" : "regular"} />
-            Yêu thích
-          </button>
-          <div className="flex gap-2">
-            <PillButton variant="ghost" onClick={onClose} disabled={saving}>
-              Hủy
-            </PillButton>
-            <PillButton onClick={save} disabled={saving}>
-              {saving ? "Đang lưu..." : "Lưu"}
-            </PillButton>
-          </div>
+      <div className="sticky bottom-0 z-10 flex items-center justify-between border-t border-line bg-surface/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:px-5 sm:py-4 sm:pb-4">
+        <button
+          type="button"
+          onClick={() => setFavorite((f) => !f)}
+          className={`flex items-center gap-1.5 py-1 text-sm transition ${
+            favorite ? "font-medium text-accent-ink" : "text-muted hover:text-ink"
+          }`}
+        >
+          <Star size={16} weight={favorite ? "fill" : "regular"} />
+          Yêu thích
+        </button>
+        <div className="flex gap-2">
+          <PillButton variant="ghost" onClick={onClose} disabled={saving}>
+            Hủy
+          </PillButton>
+          <PillButton onClick={save} disabled={saving}>
+            {saving ? "Đang lưu..." : "Lưu"}
+          </PillButton>
         </div>
       </div>
     </Modal>

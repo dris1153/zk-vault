@@ -39,7 +39,7 @@ export function Sidebar({
 
   return (
     <aside
-      className={`flex w-60 shrink-0 flex-col gap-1 border-r border-line bg-canvas p-3 ${className}`}
+      className={`flex w-60 shrink-0 flex-col gap-1 border-r border-line bg-canvas p-3 pt-[calc(0.75rem+env(safe-area-inset-top))] ${className}`}
     >
       <div className="flex items-center gap-2.5 px-3 pb-3 pt-2 font-semibold text-ink">
         <BrandMark variant="tile" size={26} />

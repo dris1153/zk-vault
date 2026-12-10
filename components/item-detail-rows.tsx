@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Check, Copy, Eye, EyeSlash, Timer } from "@phosphor-icons/react/dist/ssr";
 import type { FieldDef } from "@/lib/ui/item-fields";
 import { engineLabel } from "@/lib/ui/db-engines";
@@ -28,7 +27,6 @@ export function DetailRow({
   remaining: number;
 }) {
   const text = typeof value === "string" ? value : "";
-  const [copiedTemp, setCopiedTemp] = useState(false);
   if (!text) return null;
   const isSecret = field.kind === "secret";
   const isSeed = field.name === "seed_phrase";
@@ -78,15 +76,8 @@ export function DetailRow({
               {revealed ? <EyeSlash size={17} /> : <Eye size={17} />}
             </IconButton>
           )}
-          <IconButton
-            onClick={() => {
-              onCopy(text);
-              setCopiedTemp(true);
-              setTimeout(() => setCopiedTemp(false), 1500);
-            }}
-            aria-label="Sao chép"
-          >
-            {copiedTemp ? <Check size={17} className="text-ink" /> : <Copy size={17} />}
+          <IconButton onClick={() => onCopy(text)} aria-label="Sao chép">
+            {copied ? <Check size={17} className="text-ink" /> : <Copy size={17} />}
           </IconButton>
         </div>
       )}

@@ -1,13 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  MagnifyingGlass,
-  Plus,
-  LockKey,
-  SquaresFour,
-  Rows,
-} from "@phosphor-icons/react/dist/ssr";
+import { MagnifyingGlass, Plus } from "@phosphor-icons/react/dist/ssr";
 import type { VaultItem } from "@/lib/vault/items";
 import type { VaultItemType } from "@/lib/types/vault";
 import { searchItems } from "@/lib/vault/search";
@@ -26,7 +20,8 @@ import { currentCode, parseTotp } from "@/lib/ui/totp";
 import { useClipboard } from "@/lib/ui/use-clipboard";
 import { useSettings } from "@/lib/vault/settings-store";
 import { useMediaQuery } from "@/lib/ui/use-media-query";
-import { IconButton, PillButton } from "./ui-kit";
+import { PillButton } from "./ui-kit";
+import { VaultHeader } from "./vault-header";
 import { TypeChips } from "./type-chips";
 import { FilterPopover } from "./filter-popover";
 import { VaultRow, VaultListSkeleton } from "./vault-row";
@@ -34,7 +29,6 @@ import { VaultCard, VaultGridSkeleton } from "./vault-card";
 import { DetailDrawer } from "./detail-drawer";
 import { BrandMark } from "./brand-mark";
 import { Toast } from "./toast";
-import { WorkspaceSwitcher } from "./workspace-switcher";
 
 export function VaultScreen({
   items,
@@ -243,115 +237,46 @@ export function VaultScreen({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-canvas">
-      <header className="flex h-16 shrink-0 items-center gap-2 border-b border-line bg-canvas px-4 sm:gap-3 sm:px-6">
-        <WorkspaceSwitcher compact className="md:hidden" />
-        <div className="relative flex-1 sm:max-w-xl">
-          <MagnifyingGlass
-            size={17}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+      <VaultHeader
+        query={query}
+        onQuery={setQuery}
+        searchRef={searchRef}
+        vaultView={vaultView}
+        onVaultView={(v) => updateSettings({ vaultView: v })}
+        canEdit={canEdit}
+        onAdd={() => onAdd(category)}
+        onLock={onLock}
+        filterSlot={
+          <FilterPopover
+            category={category}
+            categoryItems={categoryItems}
+            allTags={allTags}
+            facet={facet}
+            onFacet={setFacet}
+            sort={sort}
+            onSort={setSort}
+            favOnly={favOnly}
+            onFavOnly={setFavOnly}
+            twoFAOnly={twoFAOnly}
+            onTwoFAOnly={setTwoFAOnly}
+            tags={tags}
+            onToggleTag={(t) =>
+              setTags((prev) =>
+                prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t],
+              )
+            }
+            tagMode={tagMode}
+            onTagMode={setTagMode}
+            onClearAll={() => {
+              setFacet("");
+              setSort("updated");
+              setFavOnly(false);
+              setTwoFAOnly(false);
+              setTags([]);
+            }}
           />
-          <input
-            ref={searchRef}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm trong vault..."
-            autoComplete="off"
-            data-1p-ignore=""
-            data-lpignore="true"
-            data-bwignore=""
-            data-form-type="other"
-            className="w-full rounded-full border border-transparent bg-inset py-2 pl-9 pr-3 text-sm text-ink transition placeholder:text-faint focus:border-ink/30 focus:bg-surface sm:pr-16"
-          />
-          <span className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-line bg-surface px-1.5 py-px text-[11px] text-muted sm:block">
-            Ctrl K
-          </span>
-        </div>
-
-        <FilterPopover
-          category={category}
-          categoryItems={categoryItems}
-          allTags={allTags}
-          facet={facet}
-          onFacet={setFacet}
-          sort={sort}
-          onSort={setSort}
-          favOnly={favOnly}
-          onFavOnly={setFavOnly}
-          twoFAOnly={twoFAOnly}
-          onTwoFAOnly={setTwoFAOnly}
-          tags={tags}
-          onToggleTag={(t) =>
-            setTags((prev) =>
-              prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t],
-            )
-          }
-          tagMode={tagMode}
-          onTagMode={setTagMode}
-          onClearAll={() => {
-            setFacet("");
-            setSort("updated");
-            setFavOnly(false);
-            setTwoFAOnly(false);
-            setTags([]);
-          }}
-        />
-
-        <div
-          className="hidden shrink-0 items-center rounded-full bg-inset p-0.5 sm:inline-flex"
-          role="group"
-          aria-label="Chế độ hiển thị"
-        >
-          <button
-            type="button"
-            onClick={() => updateSettings({ vaultView: "grid" })}
-            aria-label="Xem dạng lưới"
-            title="Xem dạng lưới"
-            aria-pressed={vaultView === "grid"}
-            className={`flex h-7 w-7 items-center justify-center rounded-full transition ${
-              vaultView === "grid"
-                ? "bg-surface text-ink shadow-row"
-                : "text-muted hover:text-ink"
-            }`}
-          >
-            <SquaresFour size={15} />
-          </button>
-          <button
-            type="button"
-            onClick={() => updateSettings({ vaultView: "list" })}
-            aria-label="Xem dạng danh sách"
-            title="Xem dạng danh sách"
-            aria-pressed={vaultView === "list"}
-            className={`flex h-7 w-7 items-center justify-center rounded-full transition ${
-              vaultView === "list"
-                ? "bg-surface text-ink shadow-row"
-                : "text-muted hover:text-ink"
-            }`}
-          >
-            <Rows size={15} />
-          </button>
-        </div>
-
-        <div className="hidden flex-1 sm:block" />
-
-        {canEdit ? (
-          <PillButton onClick={() => onAdd(category)}>
-            <Plus size={16} /> <span className="hidden sm:inline">Thêm mục</span>
-            <span className="sm:hidden">Thêm</span>
-          </PillButton>
-        ) : (
-          <span className="shrink-0 rounded-full bg-inset px-2.5 py-1 text-xs font-medium text-muted">
-            Chỉ xem
-          </span>
-        )}
-        <IconButton
-          onClick={onLock}
-          title="Khóa ngay"
-          aria-label="Khóa ngay"
-          className="md:hidden"
-        >
-          <LockKey size={18} />
-        </IconButton>
-      </header>
+        }
+      />
 
       <div className="border-b border-line bg-canvas">
         <TypeChips
@@ -362,7 +287,7 @@ export function VaultScreen({
       </div>
 
       <div
-        className="min-h-0 flex-1 overflow-y-auto px-4 pb-24 pt-4 sm:px-6 md:pb-8"
+        className="min-h-0 flex-1 overflow-y-auto px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 md:pb-8"
         onClick={(e) => {
           if (
             selected &&
@@ -391,9 +316,15 @@ export function VaultScreen({
                 />
                 <p className="font-medium text-ink">Chưa có mục nào</p>
                 <p className="mt-1 text-sm">
-                  {canEdit
-                    ? "Bấm nút bên dưới hoặc nhấn phím N để lưu thông tin mới."
-                    : "Kho này chưa có mục nào được chia sẻ."}
+                  {canEdit ? (
+                    <>
+                      Bấm nút bên dưới
+                      <span className="hidden md:inline"> hoặc nhấn phím N</span>{" "}
+                      để lưu thông tin mới.
+                    </>
+                  ) : (
+                    "Kho này chưa có mục nào được chia sẻ."
+                  )}
                 </p>
                 {canEdit && (
                   <PillButton

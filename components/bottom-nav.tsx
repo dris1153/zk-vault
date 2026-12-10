@@ -72,7 +72,7 @@ function NavBtn({
     <button
       type="button"
       onClick={onClick}
-      className={`relative flex min-w-[64px] flex-col items-center gap-0.5 rounded-full px-3 py-1 text-[11px] font-medium transition ${
+      className={`relative flex min-h-[44px] min-w-[64px] flex-col items-center justify-center gap-0.5 rounded-full px-3 py-1.5 text-[11px] font-medium transition ${
         active ? "bg-inset text-ink" : "text-muted hover:text-ink"
       }`}
     >

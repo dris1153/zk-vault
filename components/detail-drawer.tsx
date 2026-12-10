@@ -50,7 +50,10 @@ export function DetailDrawer({
   }
 
   return (
-    <div data-vault-sheet="" className="fixed inset-0 z-40 bg-surface">
+    <div
+      data-vault-sheet=""
+      className="fixed inset-0 z-40 flex flex-col bg-surface pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+    >
       <ItemDetail
         item={item}
         canEdit={canEdit}

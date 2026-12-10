@@ -4,6 +4,7 @@ import { Star } from "@phosphor-icons/react/dist/ssr";
 import type { VaultItem } from "@/lib/vault/items";
 import { cardMeta } from "@/lib/ui/card-meta";
 import { hasTotp } from "@/lib/ui/item-filters";
+import { getCardQuickActions } from "@/lib/ui/quick-actions";
 import { ItemAvatar } from "./item-avatar";
 import { Tag } from "./ui-kit";
 import { VaultItemQuickActions } from "./vault-item-quick-actions";
@@ -28,6 +29,13 @@ export function VaultCard({
   const tags = Array.isArray(item.data.tags) ? (item.data.tags as string[]) : [];
   const show2faBadge = item.type === "login" && hasTotp(item);
   const hasFooter = Boolean(meta.secondary || show2faBadge || tags.length > 0);
+  const quickActions = getCardQuickActions(item);
+  const { primary, secondary } = quickActions;
+  const mobileRightPad = primary
+    ? secondary.length > 0
+      ? "pr-[5.5rem] sm:pr-0"
+      : "pr-11 sm:pr-0"
+    : "";
 
   return (
     <div
@@ -44,7 +52,7 @@ export function VaultCard({
         onClick={onSelect}
         className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3.5 text-left"
       >
-        <div className="flex min-w-0 items-start gap-2.5 pr-7 sm:pr-0">
+        <div className={`flex min-w-0 items-start gap-2.5 ${mobileRightPad}`}>
           <ItemAvatar item={item} favicon={favicon} boxSize={34} iconSize={17} />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
@@ -100,6 +108,7 @@ export function VaultCard({
         item={item}
         selected={selected}
         overlay
+        actions={quickActions}
         onCopyField={onCopyField}
       />
     </div>

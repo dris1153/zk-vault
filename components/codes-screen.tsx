@@ -3,9 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   MagnifyingGlass,
-  Plus,
   QrCode,
-  LockKey,
   ShieldCheck,
   Keyboard,
 } from "@phosphor-icons/react/dist/ssr";
@@ -24,11 +22,11 @@ import {
 import { currentCode, parseTotp, parseTotpMeta } from "@/lib/ui/totp";
 import { isMigrationUri } from "@/lib/ui/ga-migration";
 import { CodeRow } from "./code-row";
-import { IconButton, PillButton } from "./ui-kit";
+import { CodesHeader } from "./codes-header";
+import { PillButton } from "./ui-kit";
 import { Toast } from "./toast";
 import { QrScannerModal } from "./qr-scanner-modal";
 import { ImportGaModal } from "./import-ga-modal";
-import { WorkspaceSwitcher } from "./workspace-switcher";
 import type { FormData } from "./item-form";
 
 export function CodesScreen({
@@ -243,73 +241,18 @@ export function CodesScreen({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-canvas">
-      <header className="flex h-16 shrink-0 items-center gap-2 border-b border-line bg-canvas px-4 sm:gap-3 sm:px-6">
-        <WorkspaceSwitcher compact className="md:hidden" />
-        <h1 className="hidden text-[18px] font-semibold tracking-[-0.2px] text-ink md:block">
-          Mã 2FA
-        </h1>
-        <div className="relative flex-1 md:ml-4 md:max-w-md">
-          <MagnifyingGlass
-            size={17}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-          />
-          <input
-            ref={searchRef}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm mã 2FA..."
-            autoComplete="off"
-            data-1p-ignore=""
-            data-lpignore="true"
-            data-bwignore=""
-            data-form-type="other"
-            className="w-full rounded-full border border-transparent bg-inset py-2 pl-9 pr-3 text-sm text-ink transition placeholder:text-faint focus:border-ink/30 focus:bg-surface sm:pr-16"
-          />
-          <span className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-line bg-surface px-1.5 py-px text-[11px] text-muted sm:block">
-            Ctrl K
-          </span>
-        </div>
+      <CodesHeader
+        query={query}
+        onQuery={setQuery}
+        searchRef={searchRef}
+        canEdit={canEdit}
+        onOpenQr={() => setQrOpen(true)}
+        onOpenGa={() => setGaOpen(true)}
+        onAddManual={() => onAddManual()}
+        onLock={onLock}
+      />
 
-        <div className="hidden flex-1 md:block" />
-
-        {canEdit ? (
-          <>
-            <PillButton
-              variant="ghost"
-              onClick={() => setGaOpen(true)}
-              className="hidden sm:inline-flex"
-            >
-              <QrCode size={16} /> Import GA
-            </PillButton>
-            <IconButton
-              onClick={() => setQrOpen(true)}
-              title="Quét mã QR"
-              aria-label="Quét mã QR"
-              className="sm:hidden"
-            >
-              <QrCode size={19} />
-            </IconButton>
-            <PillButton onClick={() => onAddManual()}>
-              <Plus size={16} /> <span className="hidden sm:inline">Thêm mã</span>
-              <span className="sm:hidden">Thêm</span>
-            </PillButton>
-          </>
-        ) : (
-          <span className="shrink-0 rounded-full bg-inset px-2.5 py-1 text-xs font-medium text-muted">
-            Chỉ xem
-          </span>
-        )}
-        <IconButton
-          onClick={onLock}
-          title="Khóa ngay"
-          aria-label="Khóa ngay"
-          className="md:hidden"
-        >
-          <LockKey size={18} />
-        </IconButton>
-      </header>
-
-      <div className="flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 md:pb-8">
+      <div className="flex-1 overflow-y-auto px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pt-5 md:pb-8">
         <div className="mx-auto max-w-7xl">
           {hasWorkspaces && (
             <div className="mb-4 flex items-center justify-between gap-2">

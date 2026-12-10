@@ -120,7 +120,7 @@ export function SecretTextArea({
           value={value}
           placeholder={placeholder}
           onChange={(e) => onChange(e.target.value)}
-          className="pr-10 font-mono text-xs"
+          className="pr-10 font-mono text-base sm:text-xs"
         />
       ) : (
         <button

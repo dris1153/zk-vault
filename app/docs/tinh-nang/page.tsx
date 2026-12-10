@@ -77,13 +77,16 @@ export default function HowToPage() {
           <InlineCode>Esc</InlineCode> để đóng.
         </li>
         <li>
-          Trên máy tính, rê chuột vào mỗi thẻ hoặc hàng để bấm copy nhanh{" "}
+          <strong>Copy nhanh 1 chạm (Desktop &amp; Mobile):</strong> trên máy tính,
+          rê chuột vào mỗi thẻ hoặc hàng để bấm copy nhanh{" "}
           <strong>tài khoản</strong>, <strong>mật khẩu/key</strong>,{" "}
           <strong>mã 2FA</strong>, <strong>Connection URI</strong> hoặc{" "}
-          <strong>lệnh SSH</strong> mà không cần mở sheet chi tiết. Phím tắt khi
-          đang chọn một mục: <InlineCode>c</InlineCode> (copy bí mật chính),{" "}
-          <InlineCode>u</InlineCode> (copy tài khoản), <InlineCode>t</InlineCode>{" "}
-          (copy mã 2FA).
+          <strong>lệnh SSH</strong>; phím tắt <InlineCode>c</InlineCode> (bí mật
+          chính), <InlineCode>u</InlineCode> (tài khoản),{" "}
+          <InlineCode>t</InlineCode> (mã 2FA). Trên điện thoại, nút copy bí mật
+          chính hiện ngay 1 chạm trên thẻ, màn chi tiết có thanh nút copy nhanh
+          cho Đăng nhập / Ví / Database và các hộp thoại mở dạng Bottom Sheet
+          thuận ngón cái.
         </li>
         <li>
           Dùng thanh chip theo loại ở trên và nút <InlineCode>Lọc</InlineCode> để

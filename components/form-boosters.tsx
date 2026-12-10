@@ -73,7 +73,7 @@ export function DatabaseUriBooster({
             value={raw}
             onChange={(e) => setRaw(e.target.value)}
             placeholder="postgres://user:pass@host:5432/dbname?sslmode=require"
-            className="bg-surface text-xs"
+            className="bg-surface text-base sm:text-xs"
           />
           <div className="flex justify-end gap-2">
             <button

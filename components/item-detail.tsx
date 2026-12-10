@@ -69,8 +69,8 @@ export function ItemDetail({
     });
 
   return (
-    <div className="flex h-full flex-col bg-surface">
-      <div className="flex items-start gap-3 border-b border-line p-5">
+    <div className="flex min-h-0 flex-1 flex-col bg-surface">
+      <div className="flex items-start gap-2 border-b border-line px-4 py-3.5 sm:gap-3 sm:p-5">
         {backArrow && (
           <IconButton onClick={onClose} aria-label="Quay lại" className="-ml-2">
             <ArrowLeft size={19} />
@@ -112,7 +112,7 @@ export function ItemDetail({
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto px-5 pb-5">
+      <div className="flex-1 overflow-y-auto px-4 pb-5 sm:px-5">
         <QuickCopyBar item={item} copiedField={copiedField} remaining={remaining} onCopy={copy} />
 
         {FIELDS_BY_TYPE[item.type]
@@ -143,7 +143,7 @@ export function ItemDetail({
           })}
       </div>
 
-      <div className="flex items-center justify-between border-t border-line px-5 py-3.5 text-xs text-muted">
+      <div className="flex items-center justify-between border-t border-line px-4 py-3 text-xs text-muted sm:px-5 sm:py-3.5">
         <span>Cập nhật {new Date(item.updatedAt).toLocaleDateString("vi-VN")}</span>
         {!canEdit ? (
           <span className="rounded-full bg-inset px-2.5 py-0.5 text-xs text-muted">Chỉ xem</span>
