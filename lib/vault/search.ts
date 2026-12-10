@@ -1,12 +1,14 @@
 // In-memory fuzzy search over already-decrypted items. The server cannot search
-// ciphertext, so search runs entirely client-side after unlock. Fast at personal
-// scale (<1000 items); the Fuse index is cheap to rebuild per query.
+// ciphertext, so search runs entirely client-side after unlock. Excludes secret
+// `api_key` field values while indexing field labels and public IDs/endpoints.
 
-import Fuse from "fuse.js";
+import Fuse, { type FuseOptionKey } from "fuse.js";
 import type { VaultItem } from "./items";
+import { normalizeApiKeyFields } from "@/lib/ui/api-key-presets";
 
-const KEYS = [
+const KEYS: FuseOptionKey<VaultItem>[] = [
   "data.title",
+  "data.platform",
   "data.username",
   "data.account",
   "data.oauth_account",
@@ -17,6 +19,22 @@ const KEYS = [
   "data.address",
   "data.notes",
   "data.tags",
+  {
+    name: "apiKeyLabels",
+    getFn: (item) =>
+      item.type === "api_key"
+        ? normalizeApiKeyFields(item.data).map((f) => f.label)
+        : [],
+  },
+  {
+    name: "apiKeyPublicValues",
+    getFn: (item) =>
+      item.type === "api_key"
+        ? normalizeApiKeyFields(item.data)
+            .filter((f) => !f.secret && f.value.trim())
+            .map((f) => f.value)
+        : [],
+  },
 ];
 
 export function searchItems(items: VaultItem[], query: string): VaultItem[] {

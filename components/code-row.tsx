@@ -17,7 +17,7 @@ import {
   nextCode,
   formatCode,
 } from "@/lib/ui/totp";
-import { findPlatform } from "@/lib/ui/platforms";
+import { findPlatform, resolveLoginPlatform } from "@/lib/ui/platforms";
 import { PlatformIcon } from "./platform-icon";
 import { IconButton } from "./ui-kit";
 
@@ -146,7 +146,10 @@ export function CodeRow({
   const expiring = state ? state.secondsRemaining <= 5 : false;
   const next = totp && expiring ? nextCode(totp, now) : null;
   const masked = hideCodes && !revealed;
-  const platform = findPlatform(entry.url || entry.issuer);
+  const platform =
+    entry.source === "login"
+      ? (resolveLoginPlatform(entry.item.data) ?? findPlatform(entry.issuer))
+      : findPlatform(entry.issuer);
 
   function handlePrimaryClick() {
     if (!totp || !state) {

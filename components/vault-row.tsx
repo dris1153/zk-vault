@@ -8,10 +8,14 @@ import {
   ShieldCheck,
   DotsThreeVertical,
   Copy,
+  LinkSimple,
+  TerminalWindow,
 } from "@phosphor-icons/react/dist/ssr";
 import type { VaultItem } from "@/lib/vault/items";
 import { cardSubtitle, primarySecretField } from "@/lib/ui/item-fields";
 import { hasTotp } from "@/lib/ui/item-filters";
+import { buildDatabaseUri } from "@/lib/ui/db-uri";
+import { formatSshCommand } from "@/lib/ui/dev-presets";
 import { currentCode, parseTotp } from "@/lib/ui/totp";
 import { ItemAvatar } from "./item-avatar";
 import { IconButton, Tag } from "./ui-kit";
@@ -49,6 +53,8 @@ export function VaultRow({
 
   const primarySecret = primarySecretField(item.type, item.data);
   const withTotp = hasTotp(item);
+  const dbUri = item.type === "database" ? buildDatabaseUri(item.data) : null;
+  const sshCmd = item.type === "ssh_key" ? formatSshCommand(item.data) : null;
 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -82,7 +88,7 @@ export function VaultRow({
     onCopyField("mã 2FA", code);
   }
 
-  const hasQuickActions = !!(username || primarySecret || withTotp);
+  const hasQuickActions = !!(username || primarySecret || withTotp || dbUri || sshCmd);
 
   return (
     <div
@@ -171,6 +177,26 @@ export function VaultRow({
               <ShieldCheck size={16} />
             </IconButton>
           )}
+          {dbUri && (
+            <IconButton
+              type="button"
+              onClick={() => onCopyField("Connection URI", dbUri)}
+              title="Copy Connection URI"
+              aria-label={`Copy Connection URI của ${title}`}
+            >
+              <LinkSimple size={16} />
+            </IconButton>
+          )}
+          {sshCmd && (
+            <IconButton
+              type="button"
+              onClick={() => onCopyField("lệnh SSH", sshCmd)}
+              title="Copy lệnh SSH"
+              aria-label={`Copy lệnh SSH của ${title}`}
+            >
+              <TerminalWindow size={16} />
+            </IconButton>
+          )}
         </div>
       )}
 
@@ -221,6 +247,30 @@ export function VaultRow({
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-ink hover:bg-inset"
                 >
                   <ShieldCheck size={14} /> Copy mã 2FA
+                </button>
+              )}
+              {dbUri && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onCopyField("Connection URI", dbUri);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-ink hover:bg-inset"
+                >
+                  <LinkSimple size={14} /> Copy Connection URI
+                </button>
+              )}
+              {sshCmd && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onCopyField("lệnh SSH", sshCmd);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-ink hover:bg-inset"
+                >
+                  <TerminalWindow size={14} /> Copy lệnh SSH
                 </button>
               )}
             </div>

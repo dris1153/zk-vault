@@ -2,7 +2,7 @@
 
 import type { VaultItem } from "@/lib/vault/items";
 import { TYPE_ICON } from "@/lib/ui/icons";
-import { findPlatform } from "@/lib/ui/platforms";
+import { findPlatform, resolveLoginPlatform } from "@/lib/ui/platforms";
 import { PlatformIcon } from "./platform-icon";
 import { EngineIcon } from "./engine-icon";
 import { ServiceIcon } from "./service-icon";
@@ -23,9 +23,7 @@ export function ItemAvatar({
   const title = (item.data.title as string) ?? "";
   const platform =
     item.type === "login"
-      ? url
-        ? findPlatform(url)
-        : null
+      ? resolveLoginPlatform(item.data)
       : item.type === "authenticator"
         ? findPlatform(title)
         : null;

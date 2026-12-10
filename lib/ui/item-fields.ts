@@ -5,6 +5,8 @@
 import type { VaultItemType } from "@/lib/types/vault";
 import { engineLabel } from "./db-engines";
 import { oauthProviderLabel } from "./oauth-providers";
+import { resolveLoginPlatform } from "./platforms";
+import { normalizeApiKeyFields } from "./api-key-presets";
 
 export type FieldKind =
   | "text"
@@ -22,7 +24,6 @@ export interface FieldDef {
   name: string;
   label: string;
   kind: FieldKind;
-  // When set, the field shows in the form + detail only if this returns true.
   visibleWhen?: (data: Record<string, unknown>) => boolean;
 }
 
@@ -37,7 +38,6 @@ export const FIELDS_BY_TYPE: Record<VaultItemType, FieldDef[]> = {
     title,
     { name: "auth_method", label: "Phương thức", kind: "auth_method" },
     { name: "url", label: "Nền tảng / URL", kind: "platform" },
-    // Credential mode
     { name: "username", label: "Username", kind: "text", visibleWhen: (d) => !isOAuth(d) },
     { name: "password", label: "Mật khẩu", kind: "secret", visibleWhen: (d) => !isOAuth(d) },
     {
@@ -46,7 +46,6 @@ export const FIELDS_BY_TYPE: Record<VaultItemType, FieldDef[]> = {
       kind: "totp",
       visibleWhen: (d) => !isOAuth(d),
     },
-    // OAuth mode
     { name: "oauth_provider", label: "Đăng nhập qua", kind: "oauth_provider", visibleWhen: isOAuth },
     {
       name: "oauth_account",
@@ -81,6 +80,7 @@ export const FIELDS_BY_TYPE: Record<VaultItemType, FieldDef[]> = {
   ssh_key: [
     title,
     { name: "host", label: "Host", kind: "text" },
+    { name: "port", label: "Port", kind: "text" },
     { name: "username", label: "Username", kind: "text" },
     { name: "public_key", label: "Public key", kind: "textarea" },
     { name: "private_key", label: "Private key", kind: "secret" },
@@ -123,15 +123,22 @@ export function cardSubtitle(type: VaultItemType, data: Record<string, unknown>)
     case "login":
       return data.auth_method === "oauth"
         ? pick(data, "oauth_account") || oauthProviderLabel(pick(data, "oauth_provider"))
-        : pick(data, "username") || pick(data, "url");
+        : pick(data, "username") || resolveLoginPlatform(data)?.name || pick(data, "url");
     case "authenticator":
       return pick(data, "account") || "Mã 2FA";
     case "wallet":
       return [pick(data, "network"), pick(data, "address")].filter(Boolean).join(" · ");
-    case "ssh_key":
-      return [pick(data, "username"), pick(data, "host")].filter(Boolean).join(" @ ");
-    case "api_key":
-      return pick(data, "service");
+    case "ssh_key": {
+      const host = pick(data, "host");
+      const port = pick(data, "port");
+      const target = host && port && port !== "22" ? `${host}:${port}` : host;
+      return [pick(data, "username"), target].filter(Boolean).join(" @ ");
+    }
+    case "api_key": {
+      const service = pick(data, "service");
+      const count = normalizeApiKeyFields(data).filter((f) => f.value.trim()).length;
+      return [service, count > 1 ? `${count} trường` : ""].filter(Boolean).join(" · ");
+    }
     case "database":
       return [engineLabel(pick(data, "engine")), pick(data, "host")]
         .filter(Boolean)
@@ -167,6 +174,11 @@ export function primarySecretField(
       return v ? { field: "private_key", label: "private key", value: v } : null;
     }
     case "api_key": {
+      const filled = normalizeApiKeyFields(data).filter((f) => f.value.trim());
+      const primary = filled.find((f) => f.secret) ?? filled[0];
+      if (primary) {
+        return { field: "key", label: primary.label, value: primary.value };
+      }
       const v = pick(data, "key");
       return v ? { field: "key", label: "API key", value: v } : null;
     }
