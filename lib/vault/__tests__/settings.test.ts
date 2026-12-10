@@ -82,5 +82,14 @@ describe("vault settings", () => {
     expect(loaded.lockOnHiddenAfterMs).toBe(DEFAULT_SETTINGS.lockOnHiddenAfterMs);
     expect(loaded.clipboardClearSeconds).toBe(DEFAULT_SETTINGS.clipboardClearSeconds);
     expect(loaded.hideCodes).toBe(false);
+    expect(loaded.vaultView).toBe("grid");
+  });
+
+  it("persists vaultView mode and falls back to grid on invalid values", () => {
+    expect(loadSettings().vaultView).toBe("grid");
+    saveSettings({ vaultView: "list" });
+    expect(loadSettings().vaultView).toBe("list");
+    localStorage.setItem("vault.settings", JSON.stringify({ vaultView: "table" }));
+    expect(loadSettings().vaultView).toBe("grid");
   });
 });

@@ -123,7 +123,7 @@ export function FilterPopover({
       </button>
 
       {open && (
-        <div className="fixed inset-x-4 top-16 z-30 rounded-xl border border-line bg-surface p-4 shadow-card sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-80">
+        <div className="fixed inset-x-4 top-16 z-40 rounded-xl border border-line bg-surface p-4 shadow-card sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-80">
           <div className="mb-3 flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-[0.1em] text-muted">
               Sắp xếp &amp; lọc

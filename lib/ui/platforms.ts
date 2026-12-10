@@ -1,6 +1,6 @@
 // Static platform registry. Login items can store an explicit `platform` id
 // (for self-hosted / custom domains) alongside `url`; legacy items with only
-// `url` still resolve by domain at render time with no data migration.
+// `url` or `title` still resolve automatically with no data migration.
 
 import { svg, png, webp } from "./brand";
 import {
@@ -61,6 +61,17 @@ export const PLATFORMS: Platform[] = [...CORE_PLATFORMS, ...EXTRA_PLATFORMS];
 
 const BY_ID = new Map(PLATFORMS.map((p) => [p.id, p]));
 
+const TITLE_TOKENS: { token: string; platform: Platform }[] = PLATFORMS.flatMap(
+  (p) => {
+    const keys = new Set<string>();
+    if (p.id.length >= 2) keys.add(p.id.toLowerCase());
+    const cleanName = p.name.toLowerCase().replace(/[^a-z0-9]+/g, "");
+    if (cleanName.length >= 2) keys.add(cleanName);
+    if (p.id === "x") keys.add("twitter");
+    return [...keys].map((token) => ({ token, platform: p }));
+  },
+).sort((a, b) => b.token.length - a.token.length);
+
 export const CATEGORY_LABELS: Record<PlatformCategory, string> = {
   popular: "Phổ biến",
   dev: "Lập trình",
@@ -98,7 +109,7 @@ export function domainOf(url: string): string {
 
 /** Exact platform lookup by explicit id (e.g. `coolify`, `pgadmin`). */
 export function findPlatformById(id?: string | null): Platform | null {
-  if (!id) return null;
+  if (!id || id === "none") return null;
   return BY_ID.get(id.trim().toLowerCase()) ?? null;
 }
 
@@ -121,13 +132,47 @@ export function findPlatform(url: string): Platform | null {
   return null;
 }
 
-/** Resolve a login item's platform: explicit `data.platform` first, else URL match. */
+/** Word-boundary platform match inside an item title (lights up legacy IP-based items). */
+export function findPlatformInTitle(title: string): Platform | null {
+  const raw = title.trim().toLowerCase();
+  if (!raw) return null;
+  if (/\bfly\.io\b/.test(raw)) return BY_ID.get("flyio") ?? null;
+
+  const tokens = raw.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (tokens.length === 0) return null;
+  const tokenSet = new Set(tokens);
+
+  for (const entry of TITLE_TOKENS) {
+    if (tokenSet.has(entry.token)) return entry.platform;
+  }
+
+  // Match 1-char "x" only as sole token or adjacent to app/acc/account/dev/login.
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i] !== "x") continue;
+    const prev = tokens[i - 1] ?? "";
+    const next = tokens[i + 1] ?? "";
+    if (
+      tokens.length === 1 ||
+      /^(app|acc|account|dev|login|com)$/.test(prev) ||
+      /^(app|acc|account|dev|login|com)$/.test(next)
+    ) {
+      return BY_ID.get("x") ?? null;
+    }
+  }
+  return null;
+}
+
+/** Resolve a login item's platform: explicit id -> URL domain -> title fallback. */
 export function resolveLoginPlatform(
   data: Record<string, unknown>,
 ): Platform | null {
-  const id = typeof data.platform === "string" ? data.platform : "";
+  const id = typeof data.platform === "string" ? data.platform.trim().toLowerCase() : "";
+  if (id === "none") return null;
   const byId = findPlatformById(id);
   if (byId) return byId;
   const url = typeof data.url === "string" ? data.url : "";
-  return url ? findPlatform(url) : null;
+  const byUrl = url ? findPlatform(url) : null;
+  if (byUrl) return byUrl;
+  const title = typeof data.title === "string" ? data.title : "";
+  return title ? findPlatformInTitle(title) : null;
 }

@@ -9,7 +9,7 @@ import { useWorkspaces } from "@/lib/vault/workspaces-store";
 import { useWorkspaceUi } from "@/lib/vault/workspace-ui-store";
 import { TYPE_LABEL } from "@/lib/ui/icons";
 import { FIELDS_BY_TYPE } from "@/lib/ui/item-fields";
-import { useClipboard } from "@/lib/ui/use-clipboard";
+import { useClipboard, type ClipboardState } from "@/lib/ui/use-clipboard";
 import { useSettings } from "@/lib/vault/settings-store";
 import { IconButton, Tag } from "./ui-kit";
 import { TotpDisplay } from "./totp-display";
@@ -21,6 +21,7 @@ export function ItemDetail({
   item,
   canEdit = true,
   clearSeconds,
+  clipboard,
   onClose,
   onEdit,
   onDelete,
@@ -29,6 +30,7 @@ export function ItemDetail({
   item: VaultItem;
   canEdit?: boolean;
   clearSeconds: number;
+  clipboard?: ClipboardState;
   onClose: () => void;
   onEdit: (item: VaultItem) => void;
   onDelete: (item: VaultItem) => void;
@@ -36,7 +38,14 @@ export function ItemDetail({
 }) {
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
-  const { copy, copiedField, remaining } = useClipboard(clearSeconds);
+  const localClipboard = useClipboard(clearSeconds);
+  const activeClip = clipboard ?? localClipboard;
+  const prefix = `${item.id}:`;
+  const copy = (field: string, value: string) => activeClip.copy(`${prefix}${field}`, value);
+  const copiedField = activeClip.copiedField?.startsWith(prefix)
+    ? activeClip.copiedField.slice(prefix.length)
+    : null;
+  const remaining = activeClip.remaining;
   const favicon = useSettings((s) => s.settings.fetchFavicons);
   const workspaces = useWorkspaces((s) => s.workspaces);
   const openMove = useWorkspaceUi((s) => s.openMove);

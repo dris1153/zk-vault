@@ -29,7 +29,8 @@ export function PlatformPicker({
   platformId?: string;
   onChange: (patch: PlatformSelection) => void;
 }) {
-  const platform = findPlatformById(platformId) ?? findPlatform(value);
+  const explicitNone = platformId === "none";
+  const platform = explicitNone ? null : (findPlatformById(platformId) ?? findPlatform(value));
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState<PlatformCategory | "all">("all");
@@ -163,7 +164,7 @@ export function PlatformPicker({
           <button
             type="button"
             onClick={() => {
-              onChange({ url: prevWasDefaultSaas ? "" : value, platform: "" });
+              onChange({ url: prevWasDefaultSaas ? "" : value, platform: "none" });
               setCustomOpen(true);
               setOpen(false);
               focusUrl();

@@ -12,7 +12,8 @@ import {
 } from "../env-format";
 import { buildDatabaseUri, parseDatabaseUri } from "../db-uri";
 import { formatSshCommand, normalizeSafeHttpUrl } from "../dev-presets";
-import { resolveLoginPlatform } from "../platforms";
+import { findPlatformInTitle, resolveLoginPlatform } from "../platforms";
+import { cardMeta } from "../card-meta";
 
 describe("api-key-presets", () => {
   it("normalizes legacy key/secret items without losing values", () => {
@@ -143,10 +144,37 @@ describe("formatSshCommand & normalizeSafeHttpUrl", () => {
   });
 });
 
-describe("resolveLoginPlatform", () => {
-  it("preserves Coolify and pgAdmin brand identity on custom self-hosted domains", () => {
+describe("resolveLoginPlatform & cardMeta", () => {
+  it("preserves Coolify/pgAdmin on custom domains, detects legacy titles, and honors explicit opt-out", () => {
     expect(resolveLoginPlatform({ platform: "coolify", url: "https://coolify.example.com" })?.id).toBe("coolify");
     expect(resolveLoginPlatform({ platform: "pgadmin", url: "http://203.0.113.10:5050" })?.id).toBe("pgadmin");
     expect(resolveLoginPlatform({ url: "https://github.com/org" })?.id).toBe("github");
+    expect(
+      resolveLoginPlatform({
+        title: "Coolify http://203.0.113.10:8000/ (Team)",
+        url: "http://203.0.113.10:8000/",
+      })?.id,
+    ).toBe("coolify");
+    expect(resolveLoginPlatform({ title: "pgAdmin KVM4", url: "http://203.0.113.10:5050" })?.id).toBe("pgadmin");
+    expect(resolveLoginPlatform({ platform: "none", title: "Coolify", url: "https://custom.example.com" })).toBeNull();
+    expect(findPlatformInTitle("Proxmox Node 1")?.id).toBe("proxmox");
+    expect(findPlatformInTitle("VPS Team Box")).toBeNull();
+    expect(findPlatformInTitle("App Xác thực")).toBeNull();
+    expect(findPlatformInTitle("Dev Xử lý")).toBeNull();
+    expect(findPlatformInTitle("My X Account")?.id).toBe("x");
+  });
+
+  it("formats compact 2-line cardMeta and strictly masks secure_note plaintext", () => {
+    const wallet = cardMeta("wallet", { network: "Ethereum", address: "0x1234567890abcdef1234567890abcdef" });
+    expect(wallet).toEqual({ primary: "0x123456...abcdef", secondary: "Ethereum" });
+
+    const db = cardMeta("database", { engine: "postgres", host: "db.example.com", port: "5432", username: "app", database: "prod" });
+    expect(db).toEqual({ primary: "app@db.example.com:5432", secondary: "PostgreSQL · prod" });
+
+    expect(cardMeta("authenticator", { account: "" })).toEqual({ primary: "Mã 2FA", secondary: "" });
+
+    const note = cardMeta("secure_note", { content: "abandon ability able about\nsecond line" });
+    expect(note).toEqual({ primary: "Ghi chú bảo mật", secondary: "2 dòng" });
+    expect(note.primary + note.secondary).not.toContain("abandon");
   });
 });
