@@ -20,6 +20,7 @@ import {
   type SortKey,
 } from "@/lib/ui/item-filters";
 import { primarySecretField } from "@/lib/ui/item-fields";
+import { TYPE_LABEL } from "@/lib/ui/icons";
 import { currentCode, parseTotp } from "@/lib/ui/totp";
 import { useClipboard } from "@/lib/ui/use-clipboard";
 import { useSettings } from "@/lib/vault/settings-store";
@@ -54,7 +55,7 @@ export function VaultScreen({
   modalOpen: boolean;
   onSelect: (id: string, pushHistory: boolean) => void;
   onCloseDetail: () => void;
-  onAdd: () => void;
+  onAdd: (category: Category) => void;
   onEdit: (item: VaultItem) => void;
   onDelete: (item: VaultItem) => void;
   onLock: () => void;
@@ -152,7 +153,19 @@ export function VaultScreen({
         return;
       }
 
-      if (e.ctrlKey || e.metaKey || e.altKey || isEditable || filtered.length === 0) {
+      if (e.ctrlKey || e.metaKey || e.altKey || isEditable) {
+        return;
+      }
+
+      const hasSelection = Boolean(window.getSelection()?.toString());
+
+      if (e.key === "n" && canEdit && !hasSelection) {
+        e.preventDefault();
+        onAdd(category);
+        return;
+      }
+
+      if (filtered.length === 0) {
         return;
       }
 
@@ -209,7 +222,7 @@ export function VaultScreen({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [modalOpen, selectedId, selected, filtered, query, onSelect, onCloseDetail, copyField]);
+  }, [modalOpen, canEdit, category, selectedId, selected, filtered, query, onAdd, onSelect, onCloseDetail, copyField]);
 
   const toastMsg =
     copiedField && toastLabel
@@ -274,7 +287,7 @@ export function VaultScreen({
         <div className="hidden flex-1 sm:block" />
 
         {canEdit ? (
-          <PillButton onClick={onAdd}>
+          <PillButton onClick={() => onAdd(category)}>
             <Plus size={16} /> <span className="hidden sm:inline">Thêm mục</span>
             <span className="sm:hidden">Thêm</span>
           </PillButton>
@@ -322,9 +335,22 @@ export function VaultScreen({
                   <p className="font-medium text-ink">Chưa có mục nào</p>
                   <p className="mt-1 text-sm">
                     {canEdit
-                      ? "Bấm nút Thêm mục để lưu thông tin đầu tiên vào vault."
+                      ? "Bấm nút bên dưới hoặc nhấn phím N để lưu thông tin mới."
                       : "Kho này chưa có mục nào được chia sẻ."}
                   </p>
+                  {canEdit && (
+                    <PillButton
+                      onClick={() => onAdd(category)}
+                      className="mt-4"
+                    >
+                      <Plus size={16} />
+                      {category === "all"
+                        ? "Thêm mục đầu tiên"
+                        : category === "favorites"
+                          ? "Thêm mục yêu thích"
+                          : `Thêm ${TYPE_LABEL[category]}`}
+                    </PillButton>
+                  )}
                 </>
               )}
             </div>

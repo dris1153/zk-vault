@@ -9,6 +9,10 @@ import { addItem, editItem } from "@/lib/vault/item-actions";
 import { refreshWorkspacesAndItems } from "@/lib/vault/workspace-loader";
 import { getScopeKey, useWorkspaces } from "@/lib/vault/workspaces-store";
 import { TYPE_ICON, TYPE_LABEL, TYPE_ORDER } from "@/lib/ui/icons";
+import {
+  normalizeApiKeyFields,
+  syncLegacyApiKeyColumns,
+} from "@/lib/ui/api-key-presets";
 import { Modal, PillButton, IconButton, Tag } from "./ui-kit";
 import { ItemForm, type FormData } from "./item-form";
 
@@ -19,6 +23,7 @@ export function AddEditModal({
   editing,
   presetType = "login",
   presetData,
+  presetFavorite = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -26,6 +31,7 @@ export function AddEditModal({
   editing: VaultItem | null;
   presetType?: VaultItemType;
   presetData?: FormData;
+  presetFavorite?: boolean;
 }) {
   const activeScope = useWorkspaces((s) => s.activeScope);
   const workspaces = useWorkspaces((s) => s.workspaces);
@@ -52,19 +58,39 @@ export function AddEditModal({
     } else {
       setType(presetType);
       setData(presetData ? { tags: [], ...presetData } : { tags: [] });
-      setFavorite(false);
+      setFavorite(Boolean(presetFavorite));
     }
-  }, [open, editing, presetType, presetData]);
+  }, [open, editing, presetType, presetData, presetFavorite]);
+
+  function switchType(nextType: VaultItemType) {
+    if (nextType === type) return;
+    setError(null);
+    setType(nextType);
+    setData((prev) => ({
+      ...(typeof prev.title === "string" && prev.title ? { title: prev.title } : {}),
+      ...(typeof prev.notes === "string" && prev.notes ? { notes: prev.notes } : {}),
+      tags: Array.isArray(prev.tags) ? prev.tags : [],
+    }));
+  }
 
   async function save() {
     setError(null);
     setSaving(true);
     try {
       const { key, workspaceId, keyVersion } = getScopeKey(targetScope, dek);
+      const payload: FormData =
+        type === "api_key"
+          ? (() => {
+              const fields = normalizeApiKeyFields(data)
+                .filter((f) => f.label.trim() || f.value.trim())
+                .map((f) => ({ ...f, label: f.label.trim() || "Key" }));
+              return { ...data, fields, ...syncLegacyApiKeyColumns(fields) };
+            })()
+          : data;
       if (editing) {
-        await editItem(key, editing.id, type, data, favorite, keyVersion);
+        await editItem(key, editing.id, type, payload, favorite, keyVersion);
       } else {
-        await addItem(key, type, data, favorite, workspaceId, keyVersion);
+        await addItem(key, type, payload, favorite, workspaceId, keyVersion);
       }
       onClose();
     } catch (err) {
@@ -106,7 +132,7 @@ export function AddEditModal({
                 <button
                   key={t}
                   type="button"
-                  onClick={() => setType(t)}
+                  onClick={() => switchType(t)}
                   className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition ${
                     active
                       ? "bg-ink text-white shadow-button"

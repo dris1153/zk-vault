@@ -1,11 +1,8 @@
-// Static platform registry. Login items store only `url`; the platform (logo +
-// name) is resolved from the URL domain at render time, so adding a platform
-// here lights up matching existing items with NO data migration.
-//
-// Icons are bundled via the `developer-icons` package (no CDN). Brands not in
-// that package use a local PNG at /brand/<id>.png (placeholder until replaced).
+// Static platform registry. Login items can store an explicit `platform` id
+// (for self-hosted / custom domains) alongside `url`; legacy items with only
+// `url` still resolve by domain at render time with no data migration.
 
-import { svg, png, webp, type BrandIconRef } from "./brand";
+import { svg, png, webp } from "./brand";
 import {
   GitHubDark,
   GitLab,
@@ -27,188 +24,47 @@ import {
   Microsoft,
   AppleDark,
 } from "developer-icons";
+import {
+  EXTRA_PLATFORMS,
+  type Platform,
+  type PlatformCategory,
+} from "./platforms-extra";
 
-export type PlatformCategory =
-  | "popular"
-  | "dev"
-  | "social"
-  | "messaging"
-  | "finance"
-  | "game"
-  | "other";
+export type { Platform, PlatformCategory };
 
-export interface Platform {
-  id: string;
-  name: string;
-  category: PlatformCategory;
-  domains: string[]; // a platform can match several domains
-  icon: BrandIconRef;
-}
-
-export const PLATFORMS: Platform[] = [
-  {
-    id: "github",
-    name: "GitHub",
-    category: "dev",
-    domains: ["github.com"],
-    icon: svg(GitHubDark),
-  },
-  {
-    id: "gitlab",
-    name: "GitLab",
-    category: "dev",
-    domains: ["gitlab.com"],
-    icon: svg(GitLab),
-  },
-  {
-    id: "cloudflare",
-    name: "Cloudflare",
-    category: "dev",
-    domains: ["cloudflare.com", "dash.cloudflare.com"],
-    icon: svg(Cloudflare),
-  },
-  {
-    id: "notion",
-    name: "Notion",
-    category: "dev",
-    domains: ["notion.so"],
-    icon: svg(Notion),
-  },
-  {
-    id: "figma",
-    name: "Figma",
-    category: "dev",
-    domains: ["figma.com"],
-    icon: svg(Figma),
-  },
-
-  {
-    id: "telegram",
-    name: "Telegram",
-    category: "messaging",
-    domains: ["telegram.org", "t.me"],
-    icon: svg(Telegram),
-  },
-  {
-    id: "slack",
-    name: "Slack",
-    category: "messaging",
-    domains: ["slack.com"],
-    icon: svg(Slack),
-  },
-  {
-    id: "discord",
-    name: "Discord",
-    category: "messaging",
-    domains: ["discord.com", "discord.gg"],
-    icon: svg(Discord),
-  },
-  {
-    id: "messenger",
-    name: "Messenger",
-    category: "messaging",
-    domains: ["messenger.com"],
-    icon: svg(Messenger),
-  },
-  {
-    id: "whatsapp",
-    name: "WhatsApp",
-    category: "messaging",
-    domains: ["whatsapp.com", "wa.me"],
-    icon: svg(WhatsApp),
-  },
-  {
-    id: "zalo",
-    name: "Zalo",
-    category: "messaging",
-    domains: ["zalo.me", "chat.zalo.me"],
-    icon: webp("zalo"),
-  },
-
-  {
-    id: "facebook",
-    name: "Facebook",
-    category: "social",
-    domains: ["facebook.com", "fb.com"],
-    icon: svg(Facebook),
-  },
-  {
-    id: "x",
-    name: "X (Twitter)",
-    category: "social",
-    domains: ["x.com", "twitter.com"],
-    icon: svg(XDark),
-  },
-  {
-    id: "instagram",
-    name: "Instagram",
-    category: "social",
-    domains: ["instagram.com"],
-    icon: svg(Instagram),
-  },
-  {
-    id: "linkedin",
-    name: "LinkedIn",
-    category: "social",
-    domains: ["linkedin.com"],
-    icon: svg(LinkedIn),
-  },
-  {
-    id: "reddit",
-    name: "Reddit",
-    category: "social",
-    domains: ["reddit.com"],
-    icon: svg(Reddit),
-  },
-  {
-    id: "riot",
-    name: "Riot",
-    category: "game",
-    domains: ["riotgames.com"],
-    icon: png("riot"),
-  },
-  {
-    id: "youtube",
-    name: "YouTube",
-    category: "social",
-    domains: ["youtube.com", "youtu.be"],
-    icon: svg(YouTube),
-  },
-
-  {
-    id: "google",
-    name: "Google",
-    category: "popular",
-    domains: ["google.com", "accounts.google.com"],
-    icon: svg(Google),
-  },
-  {
-    id: "microsoft",
-    name: "Microsoft",
-    category: "popular",
-    domains: ["microsoft.com", "live.com", "outlook.com"],
-    icon: svg(Microsoft),
-  },
-
-  {
-    id: "apple",
-    name: "Apple",
-    category: "other",
-    domains: ["apple.com", "icloud.com"],
-    icon: svg(AppleDark),
-  },
-  {
-    id: "spotify",
-    name: "Spotify",
-    category: "other",
-    domains: ["spotify.com"],
-    icon: png("spotify"),
-  },
+const CORE_PLATFORMS: Platform[] = [
+  { id: "google", name: "Google", category: "popular", domains: ["google.com", "accounts.google.com"], icon: svg(Google) },
+  { id: "microsoft", name: "Microsoft", category: "popular", domains: ["microsoft.com", "live.com", "outlook.com"], icon: svg(Microsoft) },
+  { id: "github", name: "GitHub", category: "dev", domains: ["github.com"], icon: svg(GitHubDark) },
+  { id: "gitlab", name: "GitLab", category: "dev", domains: ["gitlab.com"], icon: svg(GitLab) },
+  { id: "cloudflare", name: "Cloudflare", category: "dev", domains: ["cloudflare.com", "dash.cloudflare.com"], icon: svg(Cloudflare) },
+  { id: "notion", name: "Notion", category: "dev", domains: ["notion.so"], icon: svg(Notion) },
+  { id: "figma", name: "Figma", category: "dev", domains: ["figma.com"], icon: svg(Figma) },
+  { id: "telegram", name: "Telegram", category: "messaging", domains: ["telegram.org", "t.me"], icon: svg(Telegram) },
+  { id: "slack", name: "Slack", category: "messaging", domains: ["slack.com"], icon: svg(Slack) },
+  { id: "discord", name: "Discord", category: "messaging", domains: ["discord.com", "discord.gg"], icon: svg(Discord) },
+  { id: "messenger", name: "Messenger", category: "messaging", domains: ["messenger.com"], icon: svg(Messenger) },
+  { id: "whatsapp", name: "WhatsApp", category: "messaging", domains: ["whatsapp.com", "wa.me"], icon: svg(WhatsApp) },
+  { id: "zalo", name: "Zalo", category: "messaging", domains: ["zalo.me", "chat.zalo.me"], icon: webp("zalo") },
+  { id: "facebook", name: "Facebook", category: "social", domains: ["facebook.com", "fb.com"], icon: svg(Facebook) },
+  { id: "x", name: "X (Twitter)", category: "social", domains: ["x.com", "twitter.com"], icon: svg(XDark) },
+  { id: "instagram", name: "Instagram", category: "social", domains: ["instagram.com"], icon: svg(Instagram) },
+  { id: "linkedin", name: "LinkedIn", category: "social", domains: ["linkedin.com"], icon: svg(LinkedIn) },
+  { id: "reddit", name: "Reddit", category: "social", domains: ["reddit.com"], icon: svg(Reddit) },
+  { id: "youtube", name: "YouTube", category: "social", domains: ["youtube.com", "youtu.be"], icon: svg(YouTube) },
+  { id: "riot", name: "Riot", category: "game", domains: ["riotgames.com"], icon: png("riot") },
+  { id: "apple", name: "Apple", category: "other", domains: ["apple.com", "icloud.com"], icon: svg(AppleDark) },
+  { id: "spotify", name: "Spotify", category: "other", domains: ["spotify.com"], icon: png("spotify") },
 ];
+
+export const PLATFORMS: Platform[] = [...CORE_PLATFORMS, ...EXTRA_PLATFORMS];
+
+const BY_ID = new Map(PLATFORMS.map((p) => [p.id, p]));
 
 export const CATEGORY_LABELS: Record<PlatformCategory, string> = {
   popular: "Phổ biến",
   dev: "Lập trình",
+  infra: "Self-hosted / Hạ tầng",
   social: "Mạng xã hội",
   messaging: "Nhắn tin",
   finance: "Tài chính",
@@ -219,6 +75,7 @@ export const CATEGORY_LABELS: Record<PlatformCategory, string> = {
 export const CATEGORY_ORDER: PlatformCategory[] = [
   "popular",
   "dev",
+  "infra",
   "social",
   "messaging",
   "finance",
@@ -239,6 +96,12 @@ export function domainOf(url: string): string {
   return host.replace(/^www\./, "");
 }
 
+/** Exact platform lookup by explicit id (e.g. `coolify`, `pgadmin`). */
+export function findPlatformById(id?: string | null): Platform | null {
+  if (!id) return null;
+  return BY_ID.get(id.trim().toLowerCase()) ?? null;
+}
+
 /** Resolve a platform from a URL or issuer/service name: domain first, then name/id. */
 export function findPlatform(url: string): Platform | null {
   const host = domainOf(url);
@@ -256,4 +119,15 @@ export function findPlatform(url: string): Platform | null {
     if (p.name.toLowerCase() === q || p.id.toLowerCase() === q) return p;
   }
   return null;
+}
+
+/** Resolve a login item's platform: explicit `data.platform` first, else URL match. */
+export function resolveLoginPlatform(
+  data: Record<string, unknown>,
+): Platform | null {
+  const id = typeof data.platform === "string" ? data.platform : "";
+  const byId = findPlatformById(id);
+  if (byId) return byId;
+  const url = typeof data.url === "string" ? data.url : "";
+  return url ? findPlatform(url) : null;
 }

@@ -4,7 +4,7 @@
 
 import type { VaultItem } from "@/lib/vault/items";
 import type { VaultItemType } from "@/lib/types/vault";
-import { findPlatform, domainOf } from "./platforms";
+import { domainOf, resolveLoginPlatform } from "./platforms";
 import { engineLabel } from "./db-engines";
 
 export type Category = "all" | "favorites" | VaultItemType;
@@ -22,9 +22,10 @@ export const FACET_BY_TYPE: Partial<Record<VaultItemType, Facet>> = {
   login: {
     label: "Nền tảng",
     value: (i) => {
+      const platform = resolveLoginPlatform(i.data);
+      if (platform) return platform.name;
       const url = str(i.data.url);
-      if (!url) return null;
-      return findPlatform(url)?.name || domainOf(url) || null;
+      return url ? domainOf(url) || null : null;
     },
     optionLabel: identity,
   },

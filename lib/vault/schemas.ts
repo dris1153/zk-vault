@@ -7,15 +7,25 @@ import type { VaultItemType } from "@/lib/types/vault";
 const tags = z.array(z.string()).default([]);
 const title = z.string().min(1, "Vui lòng nhập tiêu đề");
 
+export const apiKeyFieldSchema = z.object({
+  label: z.string().min(1, "Vui lòng nhập tên trường"),
+  envKey: z.string().optional(),
+  value: z.string().default(""),
+  secret: z.boolean().default(false),
+});
+
+export type ApiKeyFieldData = z.infer<typeof apiKeyFieldSchema>;
+
 export const loginSchema = z.object({
   title,
   auth_method: z.string().optional(), // "credential" (default) | "oauth"
+  platform: z.string().optional(), // explicit platform id for self-hosted/custom domains
   username: z.string().default(""),
   password: z.string().default(""),
   url: z.string().optional(),
-  totp_secret: z.string().optional(), // wired in v1.5
-  oauth_provider: z.string().optional(), // OAuth mode: provider id
-  oauth_account: z.string().optional(), // OAuth mode: account email/username
+  totp_secret: z.string().optional(),
+  oauth_provider: z.string().optional(),
+  oauth_account: z.string().optional(),
   notes: z.string().optional(),
   tags,
 });
@@ -42,6 +52,7 @@ export const walletSchema = z.object({
 export const sshKeySchema = z.object({
   title,
   host: z.string().optional(),
+  port: z.string().optional(),
   username: z.string().optional(),
   private_key: z.string().default(""),
   public_key: z.string().optional(),
@@ -59,8 +70,10 @@ export const secureNoteSchema = z.object({
 export const apiKeySchema = z.object({
   title,
   service: z.string().default(""),
+  preset: z.string().optional(),
   key: z.string().default(""),
   secret: z.string().optional(),
+  fields: z.array(apiKeyFieldSchema).optional(),
   notes: z.string().optional(),
   tags,
 });
@@ -68,11 +81,13 @@ export const apiKeySchema = z.object({
 export const databaseSchema = z.object({
   title,
   engine: z.string().default(""),
+  scheme: z.string().optional(),
   host: z.string().default(""),
   port: z.string().optional(),
   database: z.string().optional(),
   username: z.string().default(""),
   password: z.string().default(""),
+  params: z.string().optional(),
   notes: z.string().optional(),
   tags,
 });

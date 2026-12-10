@@ -7,6 +7,7 @@ import { removeItem } from "@/lib/vault/item-actions";
 import { refreshWorkspacesAndItems } from "@/lib/vault/workspace-loader";
 import type { VaultItem } from "@/lib/vault/items";
 import type { VaultItemType } from "@/lib/types/vault";
+import type { Category } from "@/lib/ui/item-filters";
 import { useSettings } from "@/lib/vault/settings-store";
 import { usePasswordHealth } from "@/lib/vault/use-password-health";
 import { canEditScope, useWorkspaces } from "@/lib/vault/workspaces-store";
@@ -43,6 +44,7 @@ export function AppShell() {
   const [addOpen, setAddOpen] = useState(false);
   const [presetType, setPresetType] = useState<VaultItemType>("login");
   const [presetData, setPresetData] = useState<FormData | undefined>(undefined);
+  const [presetFavorite, setPresetFavorite] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
   const [healthDeep, setHealthDeep] = useState(false); // latches once the panel is opened
@@ -81,12 +83,19 @@ export function AppShell() {
 
   if (!dek) return null;
 
-  const openAdd = (type: VaultItemType, data?: FormData) => {
+  const openAdd = (type: VaultItemType, data?: FormData, favorite = false) => {
     if (!canEditActive) return;
     setEditing(null);
     setPresetType(type);
     setPresetData(data);
+    setPresetFavorite(favorite);
     setAddOpen(true);
+  };
+
+  const openAddForCategory = (cat: Category) => {
+    if (cat === "favorites") openAdd("login", undefined, true);
+    else if (cat === "all") openAdd("login");
+    else openAdd(cat);
   };
 
   const openEdit = (item: VaultItem) => {
@@ -157,7 +166,7 @@ export function AppShell() {
             modalOpen={modalOpen}
             onSelect={openDetail}
             onCloseDetail={closeDetail}
-            onAdd={() => openAdd("login")}
+            onAdd={openAddForCategory}
             onEdit={openEdit}
             onDelete={handleDelete}
             onLock={lock}
@@ -178,11 +187,13 @@ export function AppShell() {
         editing={editing}
         presetType={presetType}
         presetData={presetData}
+        presetFavorite={presetFavorite}
         dek={dek}
         onClose={() => {
           setAddOpen(false);
           setEditing(null);
           setPresetData(undefined);
+          setPresetFavorite(false);
         }}
       />
 
