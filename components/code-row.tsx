@@ -17,7 +17,11 @@ import {
   nextCode,
   formatCode,
 } from "@/lib/ui/totp";
-import { findPlatform, resolveLoginPlatform } from "@/lib/ui/platforms";
+import {
+  findPlatform,
+  findPlatformInTitle,
+  resolveLoginPlatform,
+} from "@/lib/ui/platforms";
 import { PlatformIcon } from "./platform-icon";
 import { IconButton } from "./ui-kit";
 
@@ -146,10 +150,17 @@ export function CodeRow({
   const expiring = state ? state.secondsRemaining <= 5 : false;
   const next = totp && expiring ? nextCode(totp, now) : null;
   const masked = hideCodes && !revealed;
-  const platform =
-    entry.source === "login"
-      ? (resolveLoginPlatform(entry.item.data) ?? findPlatform(entry.issuer))
-      : findPlatform(entry.issuer);
+  const explicitNone =
+    entry.source === "login" &&
+    typeof entry.item.data.platform === "string" &&
+    entry.item.data.platform.trim().toLowerCase() === "none";
+  const platform = explicitNone
+    ? null
+    : entry.source === "login"
+      ? (resolveLoginPlatform(entry.item.data) ??
+        findPlatform(entry.issuer) ??
+        findPlatformInTitle(entry.issuer))
+      : (findPlatform(entry.issuer) ?? findPlatformInTitle(entry.issuer));
 
   function handlePrimaryClick() {
     if (!totp || !state) {
@@ -168,7 +179,7 @@ export function CodeRow({
   return (
     <div
       ref={rowRef}
-      className={`relative flex items-center gap-2 rounded-xl bg-surface p-3 shadow-card transition sm:p-4 ${
+      className={`relative flex items-center gap-1.5 rounded-xl bg-surface p-3 shadow-card transition sm:p-3.5 ${
         selected ? "ring-2 ring-ink" : "hover:bg-inset/50"
       }`}
     >
@@ -184,20 +195,20 @@ export function CodeRow({
         }
         className="flex min-w-0 flex-1 items-center gap-3 text-left"
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-inset">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-inset">
           {/* Never pass non-URL issuer as url to prevent favicon host leakage. */}
           <PlatformIcon
             platform={platform}
             url={entry.url}
             fallbackLabel={entry.issuer}
-            size={20}
+            size={18}
             favicon={favicon}
           />
         </span>
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="truncate text-[15px] font-semibold text-ink">
+            <span className="truncate text-[14.5px] font-semibold text-ink">
               {entry.issuer}
             </span>
             {entry.pinned && (
@@ -226,7 +237,7 @@ export function CodeRow({
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-2">
           {!state ? (
             <span className="text-xs font-medium text-danger">
               Secret không hợp lệ
@@ -234,7 +245,7 @@ export function CodeRow({
           ) : (
             <div className="text-right">
               <div
-                className={`font-mono text-[22px] font-semibold leading-tight tracking-[0.04em] tabular-nums sm:text-[26px] ${
+                className={`font-mono text-[20px] font-semibold leading-tight tracking-[0.03em] tabular-nums sm:text-[22px] ${
                   masked
                     ? "select-none text-muted"
                     : expiring

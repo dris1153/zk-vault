@@ -1,0 +1,13 @@
+# 2026-12-10 - Compact Grid Layout & On-Demand Right Detail Sheet
+
+Implemented the full 3-phase plan (`plans/261210-1224-grid-view-and-detail-sheet/plan.md`) to replace wide single-column Vault rows and the permanent 400px empty right pane with a high-density Campsite Grid, an on-demand floating right detail sheet, legacy title-based self-hosted brand detection, and a responsive multi-column 2FA grid.
+
+## Key Changes
+
+- **Settings, Title-Based Brand Detection & Card Metadata:** Added persisted `vaultView: "grid" | "list"` (`DEFAULT_SETTINGS.vaultView = "grid"`) to `lib/vault/settings.ts`; implemented Unicode word-boundary `findPlatformInTitle` in `lib/ui/platforms.ts` with explicit `platform: "none"` opt-out support in `PlatformPicker`, `ItemAvatar`, and `CodeRow`; created `lib/ui/card-meta.ts` for compact 2-line grid card metadata while strictly masking `secure_note` plaintext content; expanded Vitest coverage in `settings.test.ts` and `credential-helpers.test.ts`.
+- **Vault Grid Cards, View Toggle & Floating Right Sheet:** Extracted DRY quick-copy controls (`components/vault-item-quick-actions.tsx`), built compact Campsite `VaultCard` tiles + `VaultGridSkeleton` (`components/vault-card.tsx`), added a persisted `Grid | List` toggle in `VaultScreen`, removed the permanent 400px empty `<aside>`, unified desktop and mobile detail views inside `DetailDrawer` (`fixed inset-y-0 right-0 z-30 w-[420px]` on desktop, `fixed inset-0 z-40` on mobile), and added 1-click card switching, toggle-close, empty-canvas dismissal, and 4-arrow navigation.
+- **2FA Multi-Column Grid & Docs:** Widened `CodesScreen` from `max-w-3xl` to `max-w-7xl` with container-aware `grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(340px,1fr))]` and tuned `CodeRow` density + 4-arrow navigation; updated Vietnamese user docs in `app/docs/tinh-nang/page.tsx`.
+
+## Code Review Hardening
+
+Resolved all 3 High, 3 Medium, and Low findings from the `code-reviewer` audit before finalizing: replaced fixed `md:grid-cols-2 xl:grid-cols-3` on `CodesScreen` with `minmax(340px, 1fr)` to prevent `CodeRow` overflow next to the 240px sidebar, switched `findPlatformInTitle` to Unicode `/[^\p{L}\p{N}]+/u` splitting + bidirectional neighbor check for `"x"` (eliminating Vietnamese diacritic false positives like `"App Xác thực"`), honored `platform: "none"` in `CodeRow`, added `pointer-events-none` on hidden quick-copy overlays for tablet touch safety, lifted `useClipboard` from `VaultScreen` into `DetailDrawer`/`ItemDetail` so closing the right sheet never cancels scheduled clipboard wipes, bumped `FilterPopover` to `z-40` above the desktop sheet, and guarded empty-canvas clicks against buttons/links.

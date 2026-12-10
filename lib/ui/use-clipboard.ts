@@ -9,7 +9,13 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 
-export function useClipboard(clearSeconds: number) {
+export interface ClipboardState {
+  copy: (field: string, value: string) => Promise<void>;
+  copiedField: string | null;
+  remaining: number;
+}
+
+export function useClipboard(clearSeconds: number): ClipboardState {
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [remaining, setRemaining] = useState(0);
   const timer = useRef<number | null>(null);

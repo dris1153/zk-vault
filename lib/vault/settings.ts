@@ -2,6 +2,8 @@
 
 const KEY = "vault.settings";
 
+export type VaultViewMode = "grid" | "list";
+
 export interface VaultSettings {
   autoLockMs: number; // idle timeout before auto-lock (>= 60s)
   lockOnHiddenAfterMs: number; // -1 = off, 0 = immediate, >0 = grace period ms
@@ -9,6 +11,7 @@ export interface VaultSettings {
   hideCodes: boolean; // blur 2FA codes until tapped
   fetchFavicons: boolean; // OFF: custom-domain icons leak the domain to a third party
   breachCheckEnabled: boolean; // OFF: HIBP check sends a 5-char hash prefix to a third party
+  vaultView: VaultViewMode; // Vault screen layout mode
   lastExportAt?: string; // ISO timestamp of the last successful .vault export
 }
 
@@ -19,6 +22,7 @@ export const DEFAULT_SETTINGS: VaultSettings = {
   hideCodes: false,
   fetchFavicons: false,
   breachCheckEnabled: false,
+  vaultView: "grid",
 };
 
 type LegacySettings = Record<string, unknown>;
@@ -73,6 +77,7 @@ export function loadSettings(): VaultSettings {
         parsed.breachCheckEnabled,
         DEFAULT_SETTINGS.breachCheckEnabled,
       ),
+      vaultView: parsed.vaultView === "list" ? "list" : "grid",
       lastExportAt:
         typeof parsed.lastExportAt === "string"
           ? parsed.lastExportAt

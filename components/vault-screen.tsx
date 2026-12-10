@@ -6,6 +6,7 @@ import {
   Plus,
   LockKey,
   SquaresFour,
+  Rows,
 } from "@phosphor-icons/react/dist/ssr";
 import type { VaultItem } from "@/lib/vault/items";
 import type { VaultItemType } from "@/lib/types/vault";
@@ -29,7 +30,7 @@ import { IconButton, PillButton } from "./ui-kit";
 import { TypeChips } from "./type-chips";
 import { FilterPopover } from "./filter-popover";
 import { VaultRow, VaultListSkeleton } from "./vault-row";
-import { ItemDetail } from "./item-detail";
+import { VaultCard, VaultGridSkeleton } from "./vault-card";
 import { DetailDrawer } from "./detail-drawer";
 import { BrandMark } from "./brand-mark";
 import { Toast } from "./toast";
@@ -62,8 +63,11 @@ export function VaultScreen({
 }) {
   const clearSeconds = useSettings((s) => s.settings.clipboardClearSeconds);
   const favicon = useSettings((s) => s.settings.fetchFavicons);
+  const vaultView = useSettings((s) => s.settings.vaultView);
+  const updateSettings = useSettings((s) => s.update);
   const isDesktop = useMediaQuery("(min-width: 1024px)");
-  const { copy, copiedField, remaining } = useClipboard(clearSeconds);
+  const clipboard = useClipboard(clearSeconds);
+  const { copy, copiedField, remaining } = clipboard;
 
   const [category, setCategory] = useState<Category>("all");
   const [tags, setTags] = useState<string[]>([]);
@@ -75,6 +79,7 @@ export function VaultScreen({
   const [query, setQuery] = useState("");
   const [toastLabel, setToastLabel] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const itemRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
   useEffect(() => setFacet(""), [category]);
 
@@ -169,18 +174,25 @@ export function VaultScreen({
         return;
       }
 
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (
+        e.key === "ArrowDown" ||
+        e.key === "ArrowUp" ||
+        e.key === "ArrowRight" ||
+        e.key === "ArrowLeft"
+      ) {
         e.preventDefault();
         const cur = selectedId
           ? filtered.findIndex((i) => i.id === selectedId)
           : -1;
-        const nextIdx =
-          e.key === "ArrowDown"
-            ? (cur + 1) % filtered.length
-            : cur <= 0
-              ? filtered.length - 1
-              : cur - 1;
-        onSelect(filtered[nextIdx].id, false);
+        const forward = e.key === "ArrowDown" || e.key === "ArrowRight";
+        const nextIdx = forward
+          ? (cur + 1) % filtered.length
+          : cur <= 0
+            ? filtered.length - 1
+            : cur - 1;
+        const nextId = filtered[nextIdx].id;
+        onSelect(nextId, false);
+        itemRefs.current.get(nextId)?.scrollIntoView({ block: "nearest" });
         return;
       }
 
@@ -225,7 +237,7 @@ export function VaultScreen({
   }, [modalOpen, canEdit, category, selectedId, selected, filtered, query, onAdd, onSelect, onCloseDetail, copyField]);
 
   const toastMsg =
-    copiedField && toastLabel
+    copiedField && !copiedField.includes(":") && toastLabel
       ? `Đã copy ${toastLabel} - tự xóa sau ${remaining}s`
       : null;
 
@@ -284,6 +296,41 @@ export function VaultScreen({
           }}
         />
 
+        <div
+          className="hidden shrink-0 items-center rounded-full bg-inset p-0.5 sm:inline-flex"
+          role="group"
+          aria-label="Chế độ hiển thị"
+        >
+          <button
+            type="button"
+            onClick={() => updateSettings({ vaultView: "grid" })}
+            aria-label="Xem dạng lưới"
+            title="Xem dạng lưới"
+            aria-pressed={vaultView === "grid"}
+            className={`flex h-7 w-7 items-center justify-center rounded-full transition ${
+              vaultView === "grid"
+                ? "bg-surface text-ink shadow-row"
+                : "text-muted hover:text-ink"
+            }`}
+          >
+            <SquaresFour size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={() => updateSettings({ vaultView: "list" })}
+            aria-label="Xem dạng danh sách"
+            title="Xem dạng danh sách"
+            aria-pressed={vaultView === "list"}
+            className={`flex h-7 w-7 items-center justify-center rounded-full transition ${
+              vaultView === "list"
+                ? "bg-surface text-ink shadow-row"
+                : "text-muted hover:text-ink"
+            }`}
+          >
+            <Rows size={15} />
+          </button>
+        </div>
+
         <div className="hidden flex-1 sm:block" />
 
         {canEdit ? (
@@ -314,94 +361,111 @@ export function VaultScreen({
         />
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="min-h-0 overflow-y-auto px-4 pb-24 pt-4 sm:px-6 md:pb-8">
-          {filtered.length === 0 && loading ? (
-            <VaultListSkeleton />
-          ) : filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center px-4 py-20 text-center text-muted">
-              {query.trim() ? (
-                <>
-                  <MagnifyingGlass size={38} className="mb-3 text-faint" />
-                  <p className="font-medium text-ink">Không tìm thấy kết quả</p>
-                </>
-              ) : (
-                <>
-                  <BrandMark
-                    variant="flat"
-                    size={38}
-                    className="mb-3 text-muted"
-                  />
-                  <p className="font-medium text-ink">Chưa có mục nào</p>
-                  <p className="mt-1 text-sm">
-                    {canEdit
-                      ? "Bấm nút bên dưới hoặc nhấn phím N để lưu thông tin mới."
-                      : "Kho này chưa có mục nào được chia sẻ."}
-                  </p>
-                  {canEdit && (
-                    <PillButton
-                      onClick={() => onAdd(category)}
-                      className="mt-4"
-                    >
-                      <Plus size={16} />
-                      {category === "all"
-                        ? "Thêm mục đầu tiên"
-                        : category === "favorites"
-                          ? "Thêm mục yêu thích"
-                          : `Thêm ${TYPE_LABEL[category]}`}
-                    </PillButton>
-                  )}
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {filtered.map((item) => (
-                <VaultRow
-                  key={item.id}
-                  item={item}
-                  selected={selected?.id === item.id}
-                  favicon={favicon}
-                  onSelect={() => onSelect(item.id, !isDesktop)}
-                  onCopyField={copyField}
+      <div
+        className="min-h-0 flex-1 overflow-y-auto px-4 pb-24 pt-4 sm:px-6 md:pb-8"
+        onClick={(e) => {
+          if (
+            selected &&
+            !modalOpen &&
+            !(e.target as Element | null)?.closest("[data-vault-item], button, a")
+          ) {
+            onCloseDetail();
+          }
+        }}
+      >
+        {filtered.length === 0 && loading ? (
+          vaultView === "grid" ? <VaultGridSkeleton /> : <VaultListSkeleton />
+        ) : filtered.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-4 py-20 text-center text-muted">
+            {query.trim() ? (
+              <>
+                <MagnifyingGlass size={38} className="mb-3 text-faint" />
+                <p className="font-medium text-ink">Không tìm thấy kết quả</p>
+              </>
+            ) : (
+              <>
+                <BrandMark
+                  variant="flat"
+                  size={38}
+                  className="mb-3 text-muted"
                 />
-              ))}
-            </div>
-          )}
-        </div>
-
-        <aside className="hidden min-h-0 border-l border-line bg-surface lg:flex lg:flex-col">
-          {selected ? (
-            <ItemDetail
-              item={selected}
-              canEdit={canEdit}
-              clearSeconds={clearSeconds}
-              onClose={onCloseDetail}
-              onEdit={onEdit}
-              onDelete={onDelete}
-            />
-          ) : (
-            <div className="flex flex-1 flex-col items-center justify-center p-8 text-center text-muted">
-              <SquaresFour size={32} className="mb-2.5 text-faint" />
-              <p className="text-sm font-medium text-ink">Chọn một mục</p>
-              <p className="mt-1 text-xs">
-                Xem chi tiết hoặc copy nhanh bằng nút bên cạnh mỗi hàng.
-              </p>
-            </div>
-          )}
-        </aside>
+                <p className="font-medium text-ink">Chưa có mục nào</p>
+                <p className="mt-1 text-sm">
+                  {canEdit
+                    ? "Bấm nút bên dưới hoặc nhấn phím N để lưu thông tin mới."
+                    : "Kho này chưa có mục nào được chia sẻ."}
+                </p>
+                {canEdit && (
+                  <PillButton
+                    onClick={() => onAdd(category)}
+                    className="mt-4"
+                  >
+                    <Plus size={16} />
+                    {category === "all"
+                      ? "Thêm mục đầu tiên"
+                      : category === "favorites"
+                        ? "Thêm mục yêu thích"
+                        : `Thêm ${TYPE_LABEL[category]}`}
+                  </PillButton>
+                )}
+              </>
+            )}
+          </div>
+        ) : vaultView === "grid" ? (
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(268px,1fr))]">
+            {filtered.map((item) => (
+              <VaultCard
+                key={item.id}
+                item={item}
+                selected={selected?.id === item.id}
+                favicon={favicon}
+                itemRef={(el) => {
+                  if (el) itemRefs.current.set(item.id, el);
+                  else itemRefs.current.delete(item.id);
+                }}
+                onSelect={() =>
+                  selected?.id === item.id
+                    ? onCloseDetail()
+                    : onSelect(item.id, !isDesktop)
+                }
+                onCopyField={copyField}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {filtered.map((item) => (
+              <VaultRow
+                key={item.id}
+                item={item}
+                selected={selected?.id === item.id}
+                favicon={favicon}
+                itemRef={(el) => {
+                  if (el) itemRefs.current.set(item.id, el);
+                  else itemRefs.current.delete(item.id);
+                }}
+                onSelect={() =>
+                  selected?.id === item.id
+                    ? onCloseDetail()
+                    : onSelect(item.id, !isDesktop)
+                }
+                onCopyField={copyField}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
-      {!isDesktop && (
-        <DetailDrawer
-          item={selected}
-          canEdit={canEdit}
-          clearSeconds={clearSeconds}
-          onClose={onCloseDetail}
-          onEdit={onEdit}
-          onDelete={onDelete}
-        />
-      )}
+      <DetailDrawer
+        item={selected}
+        isDesktop={isDesktop}
+        canEdit={canEdit}
+        clearSeconds={clearSeconds}
+        clipboard={clipboard}
+        onClose={onCloseDetail}
+        onEdit={onEdit}
+        onDelete={onDelete}
+      />
 
       <Toast message={toastMsg} />
     </div>

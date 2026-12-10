@@ -20,7 +20,7 @@ export default function HowToPage() {
           <InlineCode>totp_secret</InlineCode>.
         </li>
         <li>
-          <strong>Chạm cả hàng</strong> để copy mã 6 số vào clipboard kèm thanh
+          <strong>Chạm vào thẻ</strong> để copy mã 6 số vào clipboard kèm thanh
           đếm ngược tự xóa.
         </li>
         <li>
@@ -37,9 +37,8 @@ export default function HowToPage() {
           lần 1 để xem, chạm lần 2 để copy.
         </li>
         <li>
-          Trên máy tính, gõ phím bất kỳ để tìm ngay, dùng{" "}
-          <InlineCode>&uarr;</InlineCode>/<InlineCode>&darr;</InlineCode> chọn
-          hàng, <InlineCode>Enter</InlineCode> để copy và{" "}
+          Trên máy tính, gõ phím bất kỳ để tìm ngay, dùng các phím mũi tên chọn
+          thẻ trong lưới 2-3 cột, <InlineCode>Enter</InlineCode> để copy và{" "}
           <InlineCode>Esc</InlineCode> để xóa tìm kiếm.
         </li>
       </Bullets>
@@ -70,9 +69,18 @@ export default function HowToPage() {
           crypto, SSH Key, Database, Ghi chú, API Key.
         </li>
         <li>
-          Trên máy tính, rê chuột vào mỗi hàng để bấm copy nhanh{" "}
-          <strong>tài khoản</strong>, <strong>mật khẩu/key</strong> hoặc{" "}
-          <strong>mã 2FA</strong> mà không cần mở bảng chi tiết. Phím tắt khi
+          <strong>Bố cục Lưới gọn &amp; Sheet chi tiết bên phải:</strong> mặc định
+          hiển thị dạng lưới thẻ gọn tự co giãn theo màn hình (có nút chuyển nhanh{" "}
+          <strong>Lưới / Danh sách</strong> cạnh nút <InlineCode>Lọc</InlineCode>).
+          Sheet chi tiết chỉ trượt mở bên phải khi bạn bấm vào một mục; bấm thẻ
+          khác để đổi nhanh 1 chạm, hoặc bấm lại thẻ đang mở / vùng trống /{" "}
+          <InlineCode>Esc</InlineCode> để đóng.
+        </li>
+        <li>
+          Trên máy tính, rê chuột vào mỗi thẻ hoặc hàng để bấm copy nhanh{" "}
+          <strong>tài khoản</strong>, <strong>mật khẩu/key</strong>,{" "}
+          <strong>mã 2FA</strong>, <strong>Connection URI</strong> hoặc{" "}
+          <strong>lệnh SSH</strong> mà không cần mở sheet chi tiết. Phím tắt khi
           đang chọn một mục: <InlineCode>c</InlineCode> (copy bí mật chính),{" "}
           <InlineCode>u</InlineCode> (copy tài khoản), <InlineCode>t</InlineCode>{" "}
           (copy mã 2FA).

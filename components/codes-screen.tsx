@@ -171,13 +171,19 @@ export function CodesScreen({
 
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
-      if (e.key === "ArrowDown" && filtered.length > 0) {
+      if (
+        (e.key === "ArrowDown" || (e.key === "ArrowRight" && !isEditable)) &&
+        filtered.length > 0
+      ) {
         if (active instanceof HTMLSelectElement) return;
         e.preventDefault();
         setSelectedIdx((i) => (i + 1) % filtered.length);
         return;
       }
-      if (e.key === "ArrowUp" && filtered.length > 0) {
+      if (
+        (e.key === "ArrowUp" || (e.key === "ArrowLeft" && !isEditable)) &&
+        filtered.length > 0
+      ) {
         if (active instanceof HTMLSelectElement) return;
         e.preventDefault();
         setSelectedIdx((i) => (i <= 0 ? filtered.length - 1 : i - 1));
@@ -304,7 +310,7 @@ export function CodesScreen({
       </header>
 
       <div className="flex-1 overflow-y-auto px-4 pb-24 pt-5 sm:px-6 md:pb-8">
-        <div className="mx-auto max-w-3xl">
+        <div className="mx-auto max-w-7xl">
           {hasWorkspaces && (
             <div className="mb-4 flex items-center justify-between gap-2">
               <div className="inline-flex rounded-full bg-inset p-1 text-xs font-medium">
@@ -357,7 +363,7 @@ export function CodesScreen({
                   <h2 className="mb-2.5 px-1 text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
                     Đã ghim
                   </h2>
-                  <div className="flex flex-col gap-2.5">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(340px,1fr))]">
                     {pinned.map((entry, idx) => (
                       <CodeRow
                         key={entry.id}
@@ -392,7 +398,7 @@ export function CodesScreen({
                       Tất cả
                     </h2>
                   )}
-                  <div className="flex flex-col gap-2.5">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(340px,1fr))]">
                     {unpinned.map((entry, idx) => (
                       <CodeRow
                         key={entry.id}
@@ -495,18 +501,21 @@ function EmptyCodes({
 
 function CodesSkeleton() {
   return (
-    <div aria-hidden className="flex animate-pulse flex-col gap-2.5">
-      {Array.from({ length: 5 }).map((_, i) => (
+    <div
+      aria-hidden
+      className="grid animate-pulse grid-cols-1 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(340px,1fr))]"
+    >
+      {Array.from({ length: 6 }).map((_, i) => (
         <div
           key={i}
-          className="flex items-center gap-3 rounded-xl bg-surface p-4 shadow-card"
+          className="flex items-center gap-3 rounded-xl bg-surface p-3.5 shadow-card"
         >
-          <span className="h-10 w-10 shrink-0 rounded-lg bg-inset" />
+          <span className="h-9 w-9 shrink-0 rounded-lg bg-inset" />
           <div className="flex-1 space-y-2">
-            <div className="h-3.5 w-32 rounded bg-inset" />
-            <div className="h-3 w-44 rounded bg-inset" />
+            <div className="h-3.5 w-28 rounded bg-inset" />
+            <div className="h-3 w-36 rounded bg-inset" />
           </div>
-          <div className="h-6 w-24 rounded bg-inset" />
+          <div className="h-6 w-20 rounded bg-inset" />
         </div>
       ))}
     </div>

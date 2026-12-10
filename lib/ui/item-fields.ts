@@ -7,6 +7,7 @@ import { engineLabel } from "./db-engines";
 import { oauthProviderLabel } from "./oauth-providers";
 import { resolveLoginPlatform } from "./platforms";
 import { normalizeApiKeyFields } from "./api-key-presets";
+export { cardMeta, type CardMeta } from "./card-meta";
 
 export type FieldKind =
   | "text"
