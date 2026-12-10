@@ -1,0 +1,15 @@
+# 2026-12-10 - Context-Aware Creation, Credential Presets & Developer UX Brainstorm
+
+Brainstorm + plan only, no application code written yet. The user wants `+ Thêm mục` to open the active Vault category tab immediately, cleanly store multi-field developer credentials such as Google OAuth (`Client ID`, `Client Secret`, `Redirect URI`) and X (Twitter) App (`Consumer Key`, `Consumer Key Secret`, `Bearer Token`), add self-hosted platforms like `Coolify` and `pgAdmin` with custom domains while keeping their logos, and ship broader developer presets and input/copy UX boosters.
+
+## Architectural Decisions
+
+- **Keep multi-field credentials inside `api_key` (zero SQL migration):** Extend `apiKeySchema` in client-encrypted JSON with optional `preset` and `fields: { label, envKey?, value, secret }[]` while syncing legacy `key`/`secret` via `syncLegacyApiKeyColumns` and reading via `normalizeApiKeyFields`. Rejected fixed superset columns (brittle) and an 8th PostgreSQL item type (migration cost + chip bar clutter).
+- **Decouple `login.platform` from `login.url`:** Add optional `platform?: string` to `loginSchema` and resolve brand logos and `Nền tảng` filter facets via `resolveLoginPlatform(data)` (`findPlatformById(platform) ?? findPlatform(url)`). Picking `selfHosted: true` platforms (`Coolify`, `pgAdmin`, `Portainer`, `n8n`, `Grafana`, `MinIO`, `Traefik`, `Proxmox`, `WordPress`) auto-opens and focuses the custom Domain/URL input with helpful placeholders while preserving the brand icon; standard platforms gain a `"Domain riêng"` toggle.
+- **Network-free brand icons (`CSP img-src 'self'`):** Bundle custom vector marks for missing brands (`Coolify`, `pgAdmin`, `Portainer`, `n8n`, `MinIO`, `Traefik`, `Proxmox`, `WordPress`, `Hetzner`, `SePay`, `OpenRouter`, `Groq`, `Shopify`) in `lib/ui/custom-brand-icons.tsx` alongside existing `developer-icons` and `public/brand/*`.
+- **Service-driven presets & developer boosters:** Ship 6 `API Key` presets (`oauth_client`, `x_app`, `bot_token`, `s3_storage`, `payment_gateway`, `standard`) with dynamic `+ Thêm trường` custom fields, `.env` smart paste and `"Copy dạng .env"`, `Database` Connection URI paste/copy, `SSH Key` port + local `FileReader` (`<= 64 KB`) key import + shell-injection-hardened `"Copy lệnh SSH"`, and `Wallet` network preset chips.
+- **Context-aware Vault creation UX:** Pass active `Category` from `VaultScreen` to `AppShell` -> `AddEditModal` (pre-selecting exact type tab, auto-enabling `favorite` on `Yêu thích`), add centered `+ Thêm <Loại mục>` CTA in empty states, enable desktop hotkey `n` even when the list is empty, and preserve `{ title, notes, tags }` when switching type tabs inside the modal.
+
+## Next
+
+Implementation plan saved at `plans/261210-0016-credential-presets-and-ux/plan.md` across 4 phases (schemas/icons/registries, pure parsers + Vitest tests, context-aware modal & form boosters, detail views/search/docs + verification). Brainstorm report at `plans/reports/brainstorm-261210-0016-credential-presets-and-ux.md`.

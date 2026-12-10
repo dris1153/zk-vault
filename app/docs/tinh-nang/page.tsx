@@ -82,6 +82,35 @@ export default function HowToPage() {
           lọc theo nền tảng/engine/service, tag (Bất kỳ / Tất cả), Yêu thích, Có
           2FA và thứ tự sắp xếp.
         </li>
+        <li>
+          <strong>Thêm mục đúng ngữ cảnh:</strong> bấm{" "}
+          <InlineCode>+ Thêm mục</InlineCode>, nút giữa khung trống hoặc nhấn phím{" "}
+          <InlineCode>N</InlineCode> trên máy tính để mở form chọn sẵn đúng loại mục
+          của tab đang xem (ở tab <strong>Yêu thích</strong> sẽ tự bật sẵn dấu sao).
+        </li>
+        <li>
+          <strong>Nền tảng Self-hosted &amp; domain riêng:</strong> các nền tảng tự
+          host như <InlineCode>Coolify</InlineCode>, <InlineCode>pgAdmin</InlineCode>,{" "}
+          <InlineCode>Portainer</InlineCode>, <InlineCode>n8n</InlineCode>,{" "}
+          <InlineCode>Grafana</InlineCode>, <InlineCode>MinIO</InlineCode>... tự mở
+          ô nhập domain riêng trong khi vẫn giữ nguyên logo hãng và bộ lọc nền tảng.
+        </li>
+        <li>
+          <strong>Preset API Key &amp; khối .env:</strong> hỗ trợ chọn sẵn mẫu{" "}
+          <InlineCode>Google OAuth</InlineCode> (Client ID / Client Secret / Redirect
+          URI), <InlineCode>X (Twitter) App</InlineCode> (Consumer Key / Secret /
+          Bearer Token), Bot, S3/R2, Payment Gateway, thêm trường tùy chỉnh động, dán
+          nhanh khối <InlineCode>.env</InlineCode> và bấm{" "}
+          <InlineCode>Copy dạng .env</InlineCode> trong màn chi tiết.
+        </li>
+        <li>
+          <strong>Tiện ích Database, SSH &amp; Ví Crypto:</strong> dán nhanh{" "}
+          <InlineCode>Connection URI</InlineCode> để tự tách thông tin kết nối và
+          copy lại URI 1 chạm; nhập khóa SSH trực tiếp từ file cục bộ (
+          <InlineCode>.pem</InlineCode> / <InlineCode>id_ed25519</InlineCode>) kèm
+          copy lệnh <InlineCode>ssh</InlineCode>; chọn nhanh mạng Ví Crypto kèm gợi ý
+          đường dẫn derivation chuẩn.
+        </li>
       </Bullets>
 
       <Callout title="Tự xóa clipboard">
