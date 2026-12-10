@@ -3,13 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CaretDown, MagnifyingGlass, Globe } from "@phosphor-icons/react/dist/ssr";
 import {
-  PLATFORMS,
-  CATEGORY_ORDER,
-  CATEGORY_LABELS,
-  findPlatform,
-  findPlatformById,
-  type Platform,
-  type PlatformCategory,
+  PLATFORMS, CATEGORY_ORDER, CATEGORY_LABELS, findPlatform, findPlatformById,
+  type Platform, type PlatformCategory,
 } from "@/lib/ui/platforms";
 import { PlatformIcon } from "./platform-icon";
 import { TextInput } from "./ui-kit";
@@ -20,11 +15,7 @@ export interface PlatformSelection {
   suggestedTitle?: string;
 }
 
-export function PlatformPicker({
-  value,
-  platformId,
-  onChange,
-}: {
+export function PlatformPicker({ value, platformId, onChange }: {
   value: string;
   platformId?: string;
   onChange: (patch: PlatformSelection) => void;
@@ -106,11 +97,7 @@ export function PlatformPicker({
         {platform && !showCustom && (
           <button
             type="button"
-            onClick={() => {
-              onChange({ url: value, platform: platform.id });
-              setCustomOpen(true);
-              focusUrl();
-            }}
+            onClick={() => { onChange({ url: value, platform: platform.id }); setCustomOpen(true); focusUrl(); }}
             className="shrink-0 rounded-lg border border-line bg-surface px-2.5 py-2.5 text-xs font-medium text-muted transition hover:bg-inset hover:text-ink"
             title="Gắn domain hoặc URL tự host riêng mà vẫn giữ logo nền tảng"
           >
@@ -126,12 +113,8 @@ export function PlatformPicker({
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm nền tảng (Coolify, pgAdmin, GitHub...)"
-              autoComplete="off"
-              data-1p-ignore=""
-              data-lpignore="true"
-              data-bwignore=""
-              data-form-type="other"
+              placeholder="Tìm nền tảng (Coolify, Cloud Mail, pgAdmin...)"
+              autoComplete="off" data-1p-ignore="" data-lpignore="true" data-bwignore="" data-form-type="other"
               className="w-full rounded-lg border border-transparent bg-inset py-2 pl-8 pr-2 text-sm text-ink placeholder:text-faint focus:border-ink/30 focus:bg-surface"
             />
           </div>
@@ -163,12 +146,7 @@ export function PlatformPicker({
           <div className="my-1.5 h-px bg-line" />
           <button
             type="button"
-            onClick={() => {
-              onChange({ url: prevWasDefaultSaas ? "" : value, platform: "none" });
-              setCustomOpen(true);
-              setOpen(false);
-              focusUrl();
-            }}
+            onClick={() => { onChange({ url: prevWasDefaultSaas ? "" : value, platform: "none" }); setCustomOpen(true); setOpen(false); focusUrl(); }}
             className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm font-medium text-ink transition hover:bg-inset"
           >
             <Globe size={18} /> URL tùy chỉnh (không gắn logo)
@@ -181,7 +159,7 @@ export function PlatformPicker({
           ref={urlRef}
           value={value}
           placeholder={platform?.urlPlaceholder ?? "https://example.com"}
-          onChange={(e) => onChange({ url: e.target.value, platform: platformId ?? "" })}
+          onChange={(e) => onChange({ url: e.target.value, platform: platformId || (platform?.selfHosted ? platform.id : "") })}
         />
       )}
     </div>
@@ -198,5 +176,12 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
 
 function matches(p: Platform, query: string): boolean {
   const q = query.trim().toLowerCase();
-  return !q || p.name.toLowerCase().includes(q) || p.id.includes(q) || p.domains.some((d) => d.includes(q));
+  return (
+    !q ||
+    p.name.toLowerCase().includes(q) ||
+    p.id.includes(q) ||
+    p.domains.some((d) => d.includes(q)) ||
+    Boolean(p.aliases?.some((a) => a.toLowerCase().includes(q))) ||
+    Boolean(p.urlPlaceholder?.toLowerCase().includes(q))
+  );
 }

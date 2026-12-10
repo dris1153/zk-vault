@@ -31,6 +31,7 @@ export type PlatformCategory =
   | "popular"
   | "dev"
   | "infra"
+  | "mail"
   | "social"
   | "messaging"
   | "finance"
@@ -42,6 +43,7 @@ export interface Platform {
   name: string;
   category: PlatformCategory;
   domains: string[];
+  aliases?: string[];
   icon: BrandIconRef;
   selfHosted?: boolean;
   urlPlaceholder?: string;

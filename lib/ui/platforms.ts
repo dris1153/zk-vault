@@ -4,31 +4,12 @@
 
 import { svg, png, webp } from "./brand";
 import {
-  GitHubDark,
-  GitLab,
-  Cloudflare,
-  Notion,
-  Figma,
-  Telegram,
-  Slack,
-  Discord,
-  Messenger,
-  WhatsApp,
-  Facebook,
-  XDark,
-  Instagram,
-  LinkedIn,
-  Reddit,
-  YouTube,
-  Google,
-  Microsoft,
-  AppleDark,
+  GitHubDark, GitLab, Cloudflare, Notion, Figma, Telegram, Slack, Discord,
+  Messenger, WhatsApp, Facebook, XDark, Instagram, LinkedIn, Reddit, YouTube,
+  Google, Microsoft, AppleDark,
 } from "developer-icons";
-import {
-  EXTRA_PLATFORMS,
-  type Platform,
-  type PlatformCategory,
-} from "./platforms-extra";
+import { EXTRA_PLATFORMS, type Platform, type PlatformCategory } from "./platforms-extra";
+import { MAIL_PLATFORMS } from "./platforms-mail";
 
 export type { Platform, PlatformCategory };
 
@@ -57,47 +38,54 @@ const CORE_PLATFORMS: Platform[] = [
   { id: "spotify", name: "Spotify", category: "other", domains: ["spotify.com"], icon: png("spotify") },
 ];
 
-export const PLATFORMS: Platform[] = [...CORE_PLATFORMS, ...EXTRA_PLATFORMS];
+export const PLATFORMS: Platform[] = [...CORE_PLATFORMS, ...EXTRA_PLATFORMS, ...MAIL_PLATFORMS];
 
 const BY_ID = new Map(PLATFORMS.map((p) => [p.id, p]));
 
-const TITLE_TOKENS: { token: string; platform: Platform }[] = PLATFORMS.flatMap(
+// Precompiled multi-token phrases (e.g. "cloud mail", "poste.io", "fly.io").
+const TITLE_PHRASES: { parts: string[]; chars: number; platform: Platform }[] = PLATFORMS.flatMap(
   (p) => {
-    const keys = new Set<string>();
-    if (p.id.length >= 2) keys.add(p.id.toLowerCase());
-    const cleanName = p.name.toLowerCase().replace(/[^a-z0-9]+/g, "");
-    if (cleanName.length >= 2) keys.add(cleanName);
-    if (p.id === "x") keys.add("twitter");
-    return [...keys].map((token) => ({ token, platform: p }));
+    const seen = new Set<string>();
+    const out: { parts: string[]; chars: number; platform: Platform }[] = [];
+    for (const s of [p.name, ...(p.aliases ?? [])]) {
+      if (s.includes("(")) continue;
+      const parts = s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+      const key = parts.join(" ");
+      if (parts.length < 2 || seen.has(key)) continue;
+      seen.add(key);
+      out.push({ parts, chars: key.length, platform: p });
+    }
+    return out;
   },
-).sort((a, b) => b.token.length - a.token.length);
+).sort((a, b) => b.parts.length - a.parts.length || b.chars - a.chars);
+
+const TITLE_TOKENS: { token: string; platform: Platform }[] = PLATFORMS.flatMap((p) => {
+  const keys = new Set<string>();
+  if (p.id.length >= 2 && !p.id.includes("-") && !p.name.includes(".")) keys.add(p.id.toLowerCase());
+  const cleanName = p.name.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  if (cleanName.length >= 2 && !p.name.includes("(")) keys.add(cleanName);
+  for (const a of p.aliases ?? []) {
+    const lower = a.trim().toLowerCase();
+    if (lower.length >= 2 && /^[a-z0-9]+$/.test(lower)) keys.add(lower);
+  }
+  if (p.id === "x") keys.add("twitter");
+  return [...keys].map((token) => ({ token, platform: p }));
+}).sort((a, b) => b.token.length - a.token.length);
 
 export const CATEGORY_LABELS: Record<PlatformCategory, string> = {
-  popular: "Phổ biến",
-  dev: "Lập trình",
-  infra: "Self-hosted / Hạ tầng",
-  social: "Mạng xã hội",
-  messaging: "Nhắn tin",
-  finance: "Tài chính",
-  game: "Trò chơi",
-  other: "Khác",
+  popular: "Phổ biến", dev: "Lập trình", infra: "Self-hosted / Hạ tầng", mail: "Email",
+  social: "Mạng xã hội", messaging: "Nhắn tin", finance: "Tài chính", game: "Trò chơi", other: "Khác",
 };
 
 export const CATEGORY_ORDER: PlatformCategory[] = [
-  "popular",
-  "dev",
-  "infra",
-  "social",
-  "messaging",
-  "finance",
-  "game",
-  "other",
+  "popular", "dev", "infra", "mail", "social", "messaging", "finance", "game", "other",
 ];
 
 /** Lowercase hostname without `www.`; tolerates bare domains and full URLs. */
 export function domainOf(url: string): string {
   if (!url) return "";
   const raw = url.trim().toLowerCase();
+  if (!raw.includes("://") && raw.includes("@")) return "";
   let host: string;
   try {
     host = new URL(raw.includes("://") ? raw : `https://${raw}`).hostname;
@@ -107,46 +95,69 @@ export function domainOf(url: string): string {
   return host.replace(/^www\./, "");
 }
 
-/** Exact platform lookup by explicit id (e.g. `coolify`, `pgadmin`). */
+/** Exact platform lookup by explicit id (e.g. `coolify`, `cloud-mail`). */
 export function findPlatformById(id?: string | null): Platform | null {
   if (!id || id === "none") return null;
   return BY_ID.get(id.trim().toLowerCase()) ?? null;
 }
 
-/** Resolve a platform from a URL or issuer/service name: domain first, then name/id. */
+/** Resolve a platform from a URL or issuer/service name: domain first, then name/id/alias. */
 export function findPlatform(url: string): Platform | null {
   const host = domainOf(url);
   if (host) {
     for (const p of PLATFORMS) {
       if (p.domains.includes(host)) return p;
     }
+    let best: Platform | null = null;
+    let bestLen = 0;
     for (const p of PLATFORMS) {
-      if (p.domains.some((d) => host.endsWith("." + d))) return p;
+      for (const d of p.domains) {
+        if (d.length > bestLen && host.endsWith("." + d)) {
+          best = p;
+          bestLen = d.length;
+        }
+      }
     }
+    if (best) return best;
   }
   const q = url.trim().toLowerCase();
   if (!q) return null;
   for (const p of PLATFORMS) {
-    if (p.name.toLowerCase() === q || p.id.toLowerCase() === q) return p;
+    if (p.name.toLowerCase() === q || p.id.toLowerCase() === q || p.aliases?.some((a) => a.toLowerCase() === q)) {
+      return p;
+    }
   }
   return null;
 }
 
-/** Word-boundary platform match inside an item title (lights up legacy IP-based items). */
+function hasPhrase(tokens: string[], parts: string[]): boolean {
+  const max = tokens.length - parts.length;
+  for (let i = 0; i <= max; i++) {
+    let ok = true;
+    for (let j = 0; j < parts.length; j++) {
+      if (tokens[i + j] !== parts[j]) { ok = false; break; }
+    }
+    if (ok) return true;
+  }
+  return false;
+}
+
+/** Unicode word-boundary platform match inside an item title (lights up legacy items). */
 export function findPlatformInTitle(title: string): Platform | null {
-  const raw = title.trim().toLowerCase();
+  const raw = title.normalize("NFC").trim().toLowerCase().replace(/\S+@\S+/g, " ");
   if (!raw) return null;
-  if (/\bfly\.io\b/.test(raw)) return BY_ID.get("flyio") ?? null;
 
   const tokens = raw.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   if (tokens.length === 0) return null;
-  const tokenSet = new Set(tokens);
 
+  for (const entry of TITLE_PHRASES) {
+    if (hasPhrase(tokens, entry.parts)) return entry.platform;
+  }
+  const tokenSet = new Set(tokens);
   for (const entry of TITLE_TOKENS) {
     if (tokenSet.has(entry.token)) return entry.platform;
   }
 
-  // Match 1-char "x" only as sole token or adjacent to app/acc/account/dev/login.
   for (let i = 0; i < tokens.length; i++) {
     if (tokens[i] !== "x") continue;
     const prev = tokens[i - 1] ?? "";
@@ -163,9 +174,7 @@ export function findPlatformInTitle(title: string): Platform | null {
 }
 
 /** Resolve a login item's platform: explicit id -> URL domain -> title fallback. */
-export function resolveLoginPlatform(
-  data: Record<string, unknown>,
-): Platform | null {
+export function resolveLoginPlatform(data: Record<string, unknown>): Platform | null {
   const id = typeof data.platform === "string" ? data.platform.trim().toLowerCase() : "";
   if (id === "none") return null;
   const byId = findPlatformById(id);
