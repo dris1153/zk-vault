@@ -45,7 +45,7 @@ export function PwaUpdate() {
   if (!skip) return null;
 
   return (
-    <div className="fixed bottom-4 left-1/2 z-50 flex w-max max-w-[96vw] -translate-x-1/2 items-center gap-3 rounded-full border border-line bg-surface px-4 py-2.5 shadow-card">
+    <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 z-30 flex w-max max-w-[94vw] -translate-x-1/2 items-center gap-3 rounded-full border border-line bg-surface px-4 py-2.5 shadow-card md:bottom-4">
       <span className="text-sm text-ink-2">Có bản cập nhật mới</span>
       <button
         onClick={skip}

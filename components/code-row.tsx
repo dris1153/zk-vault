@@ -106,6 +106,7 @@ export function CodeRow({
   const totp = useMemo(() => parseTotp(entry.secret), [entry.secret]);
   const [revealed, setRevealed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openUp, setOpenUp] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -206,7 +207,7 @@ export function CodeRow({
           />
         </span>
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 overflow-hidden">
           <div className="flex items-center gap-1.5">
             <span className="truncate text-[14.5px] font-semibold text-ink">
               {entry.issuer}
@@ -219,20 +220,24 @@ export function CodeRow({
                 aria-label="Đã ghim"
               />
             )}
-            {entry.source === "login" && (
-              <span className="shrink-0 rounded-full bg-inset px-2 py-0.5 text-[10px] font-medium text-ink-2">
-                Đăng nhập
-              </span>
-            )}
-            {showWorkspaceBadge && (
-              <span className="shrink-0 rounded-full bg-accent-wash px-2 py-0.5 text-[10px] font-medium text-accent-ink">
-                {entry.workspaceName ?? "Cá nhân"}
-              </span>
-            )}
           </div>
-          {entry.account && (
-            <div className="truncate text-[13px] text-muted">
-              {entry.account}
+          {(entry.account || entry.source === "login" || showWorkspaceBadge) && (
+            <div className="mt-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden">
+              {entry.account && (
+                <span className="min-w-0 truncate text-[12.5px] text-muted sm:text-[13px]">
+                  {entry.account}
+                </span>
+              )}
+              {entry.source === "login" && (
+                <span className="shrink-0 rounded-full bg-inset px-1.5 py-0.5 text-[10px] font-medium text-ink-2">
+                  Đăng nhập
+                </span>
+              )}
+              {showWorkspaceBadge && (
+                <span className="max-w-[96px] shrink-0 truncate rounded-full bg-accent-wash px-1.5 py-0.5 text-[10px] font-medium text-accent-ink">
+                  {entry.workspaceName ?? "Cá nhân"}
+                </span>
+              )}
             </div>
           )}
         </div>
@@ -285,6 +290,10 @@ export function CodeRow({
           <IconButton
             type="button"
             onClick={() => {
+              if (!menuOpen) {
+                const rect = menuRef.current?.getBoundingClientRect();
+                setOpenUp(Boolean(rect && window.innerHeight - rect.bottom < 220));
+              }
               setMenuOpen((o) => !o);
               setConfirmDelete(false);
             }}
@@ -295,7 +304,11 @@ export function CodeRow({
           </IconButton>
 
           {menuOpen && (
-            <div className="absolute right-0 top-10 z-20 w-48 rounded-xl border border-line bg-surface p-1.5 shadow-card">
+            <div
+              className={`absolute right-0 z-20 w-48 rounded-xl border border-line bg-surface p-1.5 shadow-card ${
+                openUp ? "bottom-full mb-1.5" : "top-10"
+              }`}
+            >
               {canEdit && (
                 <>
                   <button

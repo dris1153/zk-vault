@@ -1,7 +1,7 @@
 "use client";
 
-// Small shared primitives in the DESIGN.md Campsite system. Pill buttons (9999px),
-// 8px inputs with Fog Gray chrome, Paper White cards with 5%-black shadows.
+// Shared primitives in the DESIGN.md Campsite system. Pill buttons (9999px),
+// 8px inputs with Fog Gray chrome, Paper White cards, mobile bottom-sheet Modal.
 
 import { forwardRef, useEffect, useId, useRef } from "react";
 import { Check } from "@phosphor-icons/react/dist/ssr";
@@ -13,18 +13,11 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "ghost" | "danger";
 };
 
-export function PillButton({
-  variant = "primary",
-  className = "",
-  ...props
-}: ButtonProps) {
+export function PillButton({ variant = "primary", className = "", ...props }: ButtonProps) {
   const styles = {
-    primary:
-      "bg-ink text-white shadow-button hover:bg-ink/90 active:translate-y-px disabled:opacity-50",
-    ghost:
-      "border border-line bg-surface text-ink-2 hover:bg-inset hover:text-ink disabled:opacity-50",
-    danger:
-      "border border-danger/30 bg-danger/5 text-danger hover:bg-danger/10 disabled:opacity-50",
+    primary: "bg-ink text-white shadow-button hover:bg-ink/90 active:translate-y-px disabled:opacity-50",
+    ghost: "border border-line bg-surface text-ink-2 hover:bg-inset hover:text-ink disabled:opacity-50",
+    danger: "border border-danger/30 bg-danger/5 text-danger hover:bg-danger/10 disabled:opacity-50",
   }[variant];
   return (
     <button
@@ -34,43 +27,23 @@ export function PillButton({
   );
 }
 
-export function IconButton({ className = "", ...props }: ButtonProps) {
-  return (
-    <button
-      className={`inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition hover:bg-inset hover:text-ink ${className}`}
-      {...props}
-    />
-  );
+export function IconButton({ size = "md", className = "", ...props }: ButtonProps & { size?: "sm" | "md" }) {
+  const dim = size === "sm" ? "h-7 w-7" : "h-10 w-10 sm:h-9 sm:w-9";
+  return <button className={`inline-flex shrink-0 items-center justify-center rounded-full text-ink-2 transition hover:bg-inset hover:text-ink ${dim} ${className}`} {...props} />;
 }
 
-export function Tag({
-  children,
-  className = "",
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
+export function Tag({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-full bg-accent-wash px-2.5 py-0.5 text-xs font-medium text-accent-ink ${className}`}
-    >
+    <span className={`inline-flex items-center rounded-full bg-accent-wash px-2.5 py-0.5 text-xs font-medium text-accent-ink ${className}`}>
       {children}
     </span>
   );
 }
 
-interface FieldProps {
-  label: string;
-  children: React.ReactNode;
-  hint?: string;
-}
-
-export function Field({ label, children, hint }: FieldProps) {
+export function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[12px] font-medium tracking-[0.3px] text-muted">
-        {label}
-      </span>
+      <span className="text-[12px] font-medium tracking-[0.3px] text-muted">{label}</span>
       {children}
       {hint && <span className="text-xs text-muted">{hint}</span>}
     </label>
@@ -81,12 +54,9 @@ export const TextInput = forwardRef<
   HTMLInputElement,
   React.InputHTMLAttributes<HTMLInputElement> & {
     mono?: boolean;
-    // allow password-manager ignore attributes (data-1p-ignore, data-lpignore, ...)
     [key: `data-${string}`]: string | undefined;
   }
 >(function TextInput({ className = "", mono, type, autoComplete, ...props }, ref) {
-  // A vault wants NO browser/password-manager autofill on any field. Default to
-  // off (new-password for password fields) + ignore attrs; callers can override.
   const noFill = autoComplete ?? (type === "password" ? "new-password" : "off");
   return (
     <input
@@ -97,7 +67,7 @@ export const TextInput = forwardRef<
       data-lpignore="true"
       data-bwignore=""
       data-form-type="other"
-      className={`w-full rounded-lg border border-transparent bg-inset px-3 py-2.5 text-sm text-ink transition placeholder:text-faint focus:border-ink/30 focus:bg-surface ${
+      className={`w-full rounded-lg border border-transparent bg-inset px-3 py-2.5 text-base text-ink transition placeholder:text-faint focus:border-ink/30 focus:bg-surface sm:text-sm ${
         mono ? "font-mono tracking-normal" : ""
       } ${className}`}
       {...props}
@@ -118,25 +88,17 @@ export function TextArea({
       data-lpignore="true"
       data-bwignore=""
       data-form-type="other"
-      className={`w-full resize-y rounded-lg border border-transparent bg-inset px-3 py-2.5 text-sm text-ink transition placeholder:text-faint focus:border-ink/30 focus:bg-surface ${className}`}
+      className={`w-full resize-y rounded-lg border border-transparent bg-inset px-3 py-2.5 text-base text-ink transition placeholder:text-faint focus:border-ink/30 focus:bg-surface sm:text-sm ${className}`}
       {...props}
     />
   );
 }
 
-/** Centered modal backdrop + panel. Closes only if it is the topmost modal. */
+/** Mobile bottom sheet / desktop centered dialog. Escape closes only the topmost modal. */
 export function Modal({
-  open,
-  onClose,
-  children,
-  width = "max-w-lg",
-  dismissable = true,
+  open, onClose, children, width = "max-w-lg", dismissable = true, flushBottom = false,
 }: {
-  open: boolean;
-  onClose: () => void;
-  children: React.ReactNode;
-  width?: string;
-  dismissable?: boolean;
+  open: boolean; onClose: () => void; children: React.ReactNode; width?: string; dismissable?: boolean; flushBottom?: boolean;
 }) {
   const id = useId();
   const onCloseRef = useRef(onClose);
@@ -164,7 +126,7 @@ export function Modal({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
       onMouseDown={(e) => {
         if (dismissable && e.target === e.currentTarget) onClose();
       }}
@@ -172,29 +134,20 @@ export function Modal({
       <div
         role="dialog"
         aria-modal="true"
-        className={`w-full ${width} max-h-[90dvh] overflow-y-auto rounded-xl border border-line bg-surface shadow-card`}
+        className={`w-full ${width} max-h-[92dvh] overflow-y-auto rounded-t-2xl border border-line bg-surface shadow-card sm:max-h-[90dvh] sm:rounded-xl ${flushBottom ? "" : "pb-[env(safe-area-inset-bottom)] sm:pb-0"}`}
       >
+        <div aria-hidden className="mx-auto mt-2 h-1 w-9 rounded-full bg-line sm:hidden" />
         {children}
       </div>
     </div>
   );
 }
 
-/** Presentational checkbox box (the styled square only). Use inside a control that
- *  already handles the toggle (e.g. a clickable row/button). */
-export function CheckboxBox({
-  checked,
-  className = "",
-}: {
-  checked: boolean;
-  className?: string;
-}) {
+export function CheckboxBox({ checked, className = "" }: { checked: boolean; className?: string }) {
   return (
     <span
       className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-[5px] border transition ${
-        checked
-          ? "border-ink bg-ink text-white"
-          : "border-line bg-inset text-transparent"
+        checked ? "border-ink bg-ink text-white" : "border-line bg-inset text-transparent"
       } ${className}`}
     >
       <Check size={13} weight="bold" />
@@ -202,17 +155,10 @@ export function CheckboxBox({
   );
 }
 
-/** Accessible custom checkbox: a hidden native input + a styled box. */
 export function Checkbox({
-  checked,
-  onChange,
-  disabled,
-  className = "",
+  checked, onChange, disabled, className = "",
 }: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  disabled?: boolean;
-  className?: string;
+  checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; className?: string;
 }) {
   return (
     <span className={`relative inline-flex h-4.5 w-4.5 shrink-0 ${className}`}>
@@ -230,16 +176,7 @@ export function Checkbox({
   );
 }
 
-/** Toggle switch for on/off settings. */
-export function Switch({
-  checked,
-  onChange,
-  disabled,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  disabled?: boolean;
-}) {
+export function Switch({ checked, onChange, disabled }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <button
       type="button"
@@ -247,15 +184,9 @@ export function Switch({
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition disabled:opacity-50 ${
-        checked ? "bg-ink" : "bg-line"
-      }`}
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition disabled:opacity-50 ${checked ? "bg-ink" : "bg-line"}`}
     >
-      <span
-        className={`inline-block h-4 w-4 rounded-full bg-surface shadow-row transition-transform ${
-          checked ? "translate-x-4.5" : "translate-x-0.5"
-        }`}
-      />
+      <span className={`inline-block h-4 w-4 rounded-full bg-surface shadow-row transition-transform ${checked ? "translate-x-4.5" : "translate-x-0.5"}`} />
     </button>
   );
 }

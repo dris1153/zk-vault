@@ -7,12 +7,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CaretDown, MagnifyingGlass, Cube } from "@phosphor-icons/react/dist/ssr";
 import {
-  SERVICES,
-  SERVICE_CATEGORY_ORDER,
-  SERVICE_CATEGORY_LABELS,
-  findServiceByName,
-  type Service,
-  type ServiceCategory,
+  SERVICES, SERVICE_CATEGORY_ORDER, SERVICE_CATEGORY_LABELS, findServiceByName,
+  type Service, type ServiceCategory,
 } from "@/lib/ui/services";
 import { ServiceIcon } from "./service-icon";
 import { TextInput } from "./ui-kit";
@@ -99,12 +95,8 @@ export function ServicePicker({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Tìm dịch vụ..."
-              autoComplete="off"
-              data-1p-ignore=""
-              data-lpignore="true"
-              data-bwignore=""
-              data-form-type="other"
-              className="w-full rounded-lg border border-transparent bg-inset py-2 pl-8 pr-2 text-sm text-ink placeholder:text-faint focus:border-ink/30 focus:bg-surface"
+              autoComplete="off" data-1p-ignore="" data-lpignore="true" data-bwignore="" data-form-type="other"
+              className="w-full rounded-lg border border-transparent bg-inset py-2 pl-8 pr-2 text-base text-ink placeholder:text-faint focus:border-ink/30 focus:bg-surface sm:text-sm"
             />
           </div>
 
@@ -179,24 +171,12 @@ export function ServicePicker({
   );
 }
 
-function Chip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
+function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-full px-2.5 py-1 text-xs transition ${
-        active
-          ? "bg-ink font-medium text-white"
-          : "bg-inset text-muted hover:text-ink"
-      }`}
+      className={`rounded-full px-2.5 py-1 text-xs transition ${active ? "bg-ink font-medium text-white" : "bg-inset text-muted hover:text-ink"}`}
     >
       {children}
     </button>

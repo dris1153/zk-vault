@@ -364,7 +364,7 @@ export function ImportGaModal({
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
               placeholder="otpauth-migration://offline?data=..."
-              className="font-mono text-xs"
+              className="font-mono text-base sm:text-xs"
             />
             {pasteText.trim() && (
               <PillButton

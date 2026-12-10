@@ -115,7 +115,7 @@ export function PlatformPicker({ value, platformId, onChange }: {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Tìm nền tảng (Coolify, Cloud Mail, pgAdmin...)"
               autoComplete="off" data-1p-ignore="" data-lpignore="true" data-bwignore="" data-form-type="other"
-              className="w-full rounded-lg border border-transparent bg-inset py-2 pl-8 pr-2 text-sm text-ink placeholder:text-faint focus:border-ink/30 focus:bg-surface"
+              className="w-full rounded-lg border border-transparent bg-inset py-2 pl-8 pr-2 text-base text-ink placeholder:text-faint focus:border-ink/30 focus:bg-surface sm:text-sm"
             />
           </div>
           <div className="mb-2 flex flex-wrap gap-1">

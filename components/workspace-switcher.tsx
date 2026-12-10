@@ -74,7 +74,7 @@ export function WorkspaceSwitcher({ compact = false, className = "" }: { compact
         aria-label="Chuyển đổi workspace"
         className={
           compact
-            ? "relative inline-flex max-w-[140px] items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink transition hover:bg-inset"
+            ? "relative flex max-w-[116px] items-center gap-1.5 rounded-full border border-line bg-surface px-2 py-1.5 text-xs font-medium text-ink transition hover:bg-inset sm:max-w-[140px] sm:px-2.5"
             : "flex w-full items-center gap-2 rounded-xl border border-line bg-surface px-2.5 py-2 text-left text-sm transition hover:bg-inset/70"
         }
       >
@@ -94,7 +94,7 @@ export function WorkspaceSwitcher({ compact = false, className = "" }: { compact
 
       {open && (
         <div
-          className={`absolute top-full z-30 mt-1.5 w-64 rounded-xl border border-line bg-surface p-1.5 shadow-card ${compact ? "left-0" : "left-0 right-0 w-auto min-w-[228px]"}`}
+          className={`absolute top-full z-40 mt-1.5 w-64 rounded-xl border border-line bg-surface p-1.5 shadow-card ${compact ? "left-0" : "left-0 right-0 w-auto min-w-[228px]"}`}
         >
           <div className="flex items-center justify-between px-2 py-1">
             <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-muted">

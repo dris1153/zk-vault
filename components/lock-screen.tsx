@@ -126,7 +126,7 @@ export function LockScreen({
   const formVisible = !bioPrimary || pwExpanded;
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-8">
+    <main className="flex min-h-dvh items-center justify-center bg-canvas px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
       <div className="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 text-center shadow-card sm:p-8">
         <div className="mb-5 flex justify-center">
           <BrandMark variant="tile" size={48} />
@@ -196,7 +196,7 @@ export function LockScreen({
               data-lpignore="true"
               data-bwignore=""
               data-form-type="other"
-              className="w-full rounded-lg border border-transparent bg-inset px-3 py-2.5 text-sm text-ink transition placeholder:text-faint focus:border-ink/30 focus:bg-surface"
+              className="w-full rounded-lg border border-transparent bg-inset px-3 py-2.5 text-base text-ink transition placeholder:text-faint focus:border-ink/30 focus:bg-surface sm:text-sm"
             />
           )}
           <PasswordInput
@@ -294,13 +294,13 @@ function PasswordInput({
         data-lpignore="true"
         data-bwignore=""
         data-form-type="other"
-        className="w-full rounded-lg border border-transparent bg-inset px-3 py-2.5 pr-10 font-mono text-sm text-ink transition placeholder:font-sans placeholder:text-faint focus:border-ink/30 focus:bg-surface"
+        className="w-full rounded-lg border border-transparent bg-inset px-3 py-2.5 pr-11 font-mono text-base text-ink transition placeholder:font-sans placeholder:text-faint focus:border-ink/30 focus:bg-surface sm:text-sm"
       />
       {onToggle && (
         <button
           type="button"
           onClick={onToggle}
-          className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
+          className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:text-ink"
           aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
         >
           {show ? <EyeSlash size={18} /> : <Eye size={18} />}

@@ -1,24 +1,30 @@
 "use client";
 
 import {
-  ArrowSquareOut,
-  Check,
-  Copy,
-  Eye,
-  EyeSlash,
-  LinkSimple,
-  TerminalWindow,
-  Timer,
-  FileCode,
+  ArrowSquareOut, Check, Copy, Eye, EyeSlash, FileCode, Key,
+  LinkSimple, ShieldCheck, TerminalWindow, Timer, User,
 } from "@phosphor-icons/react/dist/ssr";
 import type { VaultItem } from "@/lib/vault/items";
 import { normalizeApiKeyFields } from "@/lib/ui/api-key-presets";
-import { formatApiKeyAsEnv } from "@/lib/ui/env-format";
-import { buildDatabaseUri } from "@/lib/ui/db-uri";
-import { formatSshCommand, normalizeSafeHttpUrl } from "@/lib/ui/dev-presets";
+import { normalizeSafeHttpUrl } from "@/lib/ui/dev-presets";
 import { resolveLoginPlatform } from "@/lib/ui/platforms";
+import { getDetailQuickActions, type QuickAction, type QuickActionKind } from "@/lib/ui/quick-actions";
+import { currentCode, parseTotp } from "@/lib/ui/totp";
 import { IconButton } from "./ui-kit";
 import { PlatformIcon } from "./platform-icon";
+
+function QuickIcon({ kind }: { kind: QuickActionKind }) {
+  switch (kind) {
+    case "username": return <User size={15} />;
+    case "secret": return <Key size={15} />;
+    case "totp": return <ShieldCheck size={15} />;
+    case "env": return <FileCode size={15} />;
+    case "db_uri": return <LinkSimple size={15} />;
+    case "ssh_cmd": return <TerminalWindow size={15} />;
+    case "open_url": return <ArrowSquareOut size={15} />;
+    default: return <Copy size={15} />;
+  }
+}
 
 export function QuickCopyBar({
   item,
@@ -31,54 +37,70 @@ export function QuickCopyBar({
   remaining: number;
   onCopy: (key: string, value: string) => void;
 }) {
-  const envText = item.type === "api_key" ? formatApiKeyAsEnv(item.data) : "";
-  const dbUri = item.type === "database" ? buildDatabaseUri(item.data) : null;
-  const sshCmd = item.type === "ssh_key" ? formatSshCommand(item.data) : null;
+  const actions = getDetailQuickActions(item);
+  if (actions.length === 0) return null;
 
-  const action = envText
-    ? { key: "__env", label: "Copy dạng .env", value: envText, icon: <FileCode size={15} /> }
-    : dbUri
-      ? { key: "__db_uri", label: "Copy Connection URI", value: dbUri, icon: <LinkSimple size={15} /> }
-      : sshCmd
-        ? { key: "__ssh_cmd", label: "Copy lệnh SSH", value: sshCmd, icon: <TerminalWindow size={15} /> }
-        : null;
+  const anyCopied = actions.some((a) => a.key === copiedField);
 
-  if (!action) return null;
-  const isCopied = copiedField === action.key;
+  function trigger(a: QuickAction) {
+    if (a.kind === "totp") {
+      const totp = parseTotp(a.value);
+      if (!totp) return;
+      onCopy(a.key, currentCode(totp, Date.now()).code);
+      return;
+    }
+    onCopy(a.key, a.value);
+  }
 
   return (
     <div className="border-b border-line py-3">
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => onCopy(action.key, action.value)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-inset px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-line/70"
-        >
-          {isCopied ? <Check size={14} /> : action.icon}
-          {action.label}
-        </button>
-        {isCopied && (
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-ink">
-            <Timer size={13} /> Tự xóa sau 0:{String(remaining).padStart(2, "0")}
-          </span>
-        )}
+        {actions.map((a) => {
+          if (a.kind === "open_url") {
+            return (
+              <a
+                key={a.key}
+                href={a.value}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-inset"
+              >
+                <QuickIcon kind={a.kind} />
+                {a.label}
+              </a>
+            );
+          }
+          const isCopied = copiedField === a.key;
+          return (
+            <button
+              key={a.key}
+              type="button"
+              onClick={() => trigger(a)}
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                isCopied
+                  ? "border-ink bg-ink text-white"
+                  : "border-line bg-inset text-ink hover:bg-line/70"
+              }`}
+            >
+              {isCopied ? <Check size={14} weight="bold" /> : <QuickIcon kind={a.kind} />}
+              {a.label}
+            </button>
+          );
+        })}
       </div>
+      {anyCopied && (
+        <div className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-ink">
+          <Timer size={13} /> Đã chép, tự xóa sau 0:{String(remaining).padStart(2, "0")}
+        </div>
+      )}
     </div>
   );
 }
 
 export function LoginUrlRow({
-  item,
-  favicon,
-  copied,
-  remaining,
-  onCopy,
+  item, favicon, copied, remaining, onCopy,
 }: {
-  item: VaultItem;
-  favicon: boolean;
-  copied: boolean;
-  remaining: number;
-  onCopy: (v: string) => void;
+  item: VaultItem; favicon: boolean; copied: boolean; remaining: number; onCopy: (v: string) => void;
 }) {
   const url = typeof item.data.url === "string" ? item.data.url.trim() : "";
   const platform = resolveLoginPlatform(item.data);
@@ -105,7 +127,7 @@ export function LoginUrlRow({
             href={safeHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-muted transition hover:bg-inset hover:text-ink"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-muted transition hover:bg-inset hover:text-ink sm:h-9 sm:w-9"
             aria-label="Mở đường dẫn"
             title="Mở đường dẫn"
           >
@@ -128,12 +150,7 @@ export function LoginUrlRow({
 }
 
 export function ApiKeyDetailRows({
-  data,
-  revealed,
-  copiedField,
-  remaining,
-  onToggleReveal,
-  onCopy,
+  data, revealed, copiedField, remaining, onToggleReveal, onCopy,
 }: {
   data: Record<string, unknown>;
   revealed: Set<string>;
