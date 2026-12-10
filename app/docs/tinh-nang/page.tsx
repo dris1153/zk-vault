@@ -98,9 +98,10 @@ export default function HowToPage() {
         </li>
         <li>
           <strong>Nền tảng Self-hosted &amp; domain riêng:</strong> các nền tảng tự
-          host như <InlineCode>Coolify</InlineCode>, <InlineCode>pgAdmin</InlineCode>,{" "}
-          <InlineCode>Portainer</InlineCode>, <InlineCode>n8n</InlineCode>,{" "}
-          <InlineCode>Grafana</InlineCode>, <InlineCode>MinIO</InlineCode>... tự mở
+          host như <InlineCode>Coolify</InlineCode>, <InlineCode>Cloud Mail</InlineCode>,{" "}
+          <InlineCode>pgAdmin</InlineCode>, <InlineCode>Portainer</InlineCode>,{" "}
+          <InlineCode>n8n</InlineCode>, <InlineCode>Grafana</InlineCode>,{" "}
+          <InlineCode>MinIO</InlineCode>... tự mở
           ô nhập domain riêng trong khi vẫn giữ nguyên logo hãng và bộ lọc nền tảng.
         </li>
         <li>
